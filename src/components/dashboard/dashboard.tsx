@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import {
   CheckCircle2, Circle, Timer, Target, PartyPopper,
   ClipboardList, CalendarDays, Mountain, Plus,
@@ -24,16 +25,16 @@ function StatCard({
   tone: "sage" | "rose" | "blue" | "amber";
 }) {
   const tones = {
-    sage: "bg-[#E7ECD7] text-[#477A35] before:bg-[#E1E9D1]",
-    rose: "bg-[#FBE1DE] text-[#D94B50] before:bg-[#F9DEDA]",
-    blue: "bg-[#E1EAF0] text-[#397A9C] before:bg-[#DDE7EE]",
-    amber: "bg-[#FCEBCB] text-[#D88916] before:bg-[#FBE8C3]",
+    sage: { icon: "bg-[#E7ECD7] text-[#477A35]", wave: "bg-[#E1E9D1]" },
+    rose: { icon: "bg-[#FBE1DE] text-[#D94B50]", wave: "bg-[#F9DEDA]" },
+    blue: { icon: "bg-[#E1EAF0] text-[#397A9C]", wave: "bg-[#DDE7EE]" },
+    amber: { icon: "bg-[#FCEBCB] text-[#D88916]", wave: "bg-[#FBE8C3]" },
   };
   return (
     <Card className="relative isolate overflow-hidden rounded-[1.65rem] border-[#EEDFD0] bg-[#FFFCF7]/90 shadow-[0_5px_18px_rgba(115,82,55,0.08)]">
-      <div className={cn("pointer-events-none absolute -bottom-9 -right-5 h-20 w-32 -skew-x-12 rounded-[55%] opacity-80", tones[tone].split(" ").slice(-1)[0])} />
+      <div className={cn("pointer-events-none absolute -bottom-9 -right-5 h-20 w-32 -skew-x-12 rounded-[55%] opacity-80", tones[tone].wave)} />
       <div className="relative flex min-h-[116px] items-center gap-4 px-5 py-5 sm:px-6">
-        <div className={cn("grid h-[66px] w-[66px] shrink-0 place-items-center rounded-[1.25rem]", tones[tone].split(" ").slice(0,2).join(" "))}>
+        <div className={cn("grid h-[66px] w-[66px] shrink-0 place-items-center rounded-[1.25rem]", tones[tone].icon)}>
           <Icon className="h-8 w-8" strokeWidth={2} />
         </div>
         <div className="min-w-0">
@@ -79,7 +80,7 @@ function Panel({
 }: {
   title: string;
   kind: "tasks" | "events" | "goals";
-  children: React.ReactNode;
+  children: ReactNode;
   action: { label: string; href: string };
   actionTone?: "rose" | "sage" | "amber";
   trailing?: React.ReactNode;
@@ -173,7 +174,7 @@ export function Dashboard() {
           )}
         </Panel>
 
-        <Panel title="Today&apos;s events" kind="events" action={{ label: "Open calendar", href: "/calendar" }} actionTone="sage">
+        <Panel title="Today’s events" kind="events" action={{ label: "Open calendar", href: "/calendar" }} actionTone="sage">
           {todaysEvents.length === 0 ? (
             <>No events today.</>
           ) : (

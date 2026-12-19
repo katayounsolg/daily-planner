@@ -49,40 +49,40 @@
 }
 
 :root {
-  /* Light theme — soft lavender-white with a vibrant violet accent. */
-  --background: oklch(0.99 0.008 292);
-  --foreground: oklch(0.22 0.03 285);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.03 285);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.03 285);
-  --primary: oklch(0.55 0.23 285);
-  --primary-foreground: oklch(0.99 0.01 285);
-  --secondary: oklch(0.96 0.02 292);
-  --secondary-foreground: oklch(0.32 0.06 285);
-  --muted: oklch(0.96 0.012 292);
-  --muted-foreground: oklch(0.52 0.03 285);
-  --accent: oklch(0.95 0.035 292);
-  --accent-foreground: oklch(0.32 0.09 285);
-  --destructive: oklch(0.6 0.22 18);
-  --border: oklch(0.9 0.012 292);
-  --input: oklch(0.9 0.012 292);
-  --ring: oklch(0.55 0.23 285);
-  /* A vibrant multi-hue set for charts and stat cards. */
-  --chart-1: oklch(0.62 0.23 285); /* violet */
-  --chart-2: oklch(0.62 0.19 240); /* blue */
-  --chart-3: oklch(0.72 0.15 195); /* cyan */
-  --chart-4: oklch(0.7 0.21 350); /* pink */
-  --chart-5: oklch(0.78 0.16 70); /* amber */
-  --radius: 0.75rem;
-  --sidebar: oklch(0.98 0.012 292);
-  --sidebar-foreground: oklch(0.32 0.03 285);
-  --sidebar-primary: oklch(0.55 0.23 285);
-  --sidebar-primary-foreground: oklch(0.99 0.01 285);
-  --sidebar-accent: oklch(0.95 0.035 292);
-  --sidebar-accent-foreground: oklch(0.32 0.09 285);
-  --sidebar-border: oklch(0.9 0.012 292);
-  --sidebar-ring: oklch(0.55 0.23 285);
+  /* Warm cream base with a gentle pastel palette. */
+  --background: oklch(0.97 0.018 85);
+  --foreground: oklch(0.30 0.025 55);
+  --card: oklch(0.995 0.006 85);
+  --card-foreground: oklch(0.30 0.025 55);
+  --popover: oklch(0.995 0.006 85);
+  --popover-foreground: oklch(0.30 0.025 55);
+  --primary: oklch(0.66 0.09 155);
+  --primary-foreground: oklch(0.22 0.025 150);
+  --secondary: oklch(0.94 0.025 85);
+  --secondary-foreground: oklch(0.36 0.035 55);
+  --muted: oklch(0.945 0.018 82);
+  --muted-foreground: oklch(0.53 0.025 55);
+  --accent: oklch(0.93 0.045 345);
+  --accent-foreground: oklch(0.36 0.045 350);
+  --destructive: oklch(0.6 0.18 25);
+  --border: oklch(0.88 0.025 78);
+  --input: oklch(0.88 0.025 78);
+  --ring: oklch(0.66 0.09 155);
+  /* Muted pastel chart colors. */
+  --chart-1: oklch(0.70 0.10 155); /* sage */
+  --chart-2: oklch(0.72 0.08 245); /* blue */
+  --chart-3: oklch(0.76 0.08 195); /* aqua */
+  --chart-4: oklch(0.76 0.10 350); /* dusty pink */
+  --chart-5: oklch(0.82 0.10 85); /* butter yellow */
+  --radius: 0.9rem;
+  --sidebar: oklch(0.955 0.022 82);
+  --sidebar-foreground: oklch(0.34 0.03 55);
+  --sidebar-primary: oklch(0.66 0.09 155);
+  --sidebar-primary-foreground: oklch(0.22 0.025 150);
+  --sidebar-accent: oklch(0.92 0.04 345);
+  --sidebar-accent-foreground: oklch(0.36 0.045 350);
+  --sidebar-border: oklch(0.88 0.025 78);
+  --sidebar-ring: oklch(0.66 0.09 155);
 }
 
 .dark {

@@ -22,7 +22,6 @@ import {
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { AiBriefing } from "@/components/dashboard/ai-briefing";
 import { cn } from "@/lib/utils";
 
 // A small reusable stat card. `color` gives each card its own accent.
@@ -91,9 +90,6 @@ export function Dashboard() {
 
   return (
     <div className="space-y-6">
-      {/* Today's AI Briefing — the friendly daily summary */}
-      <AiBriefing />
-
       {/* Celebration banner when all tasks are complete */}
       {allTasksDone && (
         <div className="flex items-center gap-3 rounded-2xl bg-gradient-to-r from-emerald-500/15 to-teal-500/15 p-4 text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300">

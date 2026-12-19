@@ -4,7 +4,6 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { AppSidebar } from "@/components/app-sidebar";
-import { AiAssistant } from "@/components/assistant/ai-assistant";
 
 // Load two Google fonts. Each gives us a CSS variable we can use.
 // Note: the variable is "--font-sans" so it matches globals.css.
@@ -54,8 +53,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               {children}
             </main>
           </div>
-          {/* The AI assistant floats on every page. */}
-          <AiAssistant />
           {/* Toaster renders the small pop-up notifications. */}
           <Toaster richColors position="top-center" />
         </ThemeProvider>

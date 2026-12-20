@@ -105,7 +105,7 @@ function EmptyIllustration({ kind }: { kind: "tasks" | "events" | "goals" }) {
             />
           ))
         )}
-        <path d="M139 91c-4-6-12-2-8 4l8 8 8-8c4-6-4-10-8-4Z" fill="#D98F85" opacity=".9"/>
+        <path d="M135 87c-3-5-10-2-7 4l7 7 7-7c3-6-4-9-7-4Z" fill="#D98F85" opacity=".9"/>
         <path d="M222 32l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z" fill="#E9B77E" opacity=".75"/>
       </svg>
     );
@@ -118,10 +118,10 @@ function EmptyIllustration({ kind }: { kind: "tasks" | "events" | "goals" }) {
         <filter id="softMountain"><feGaussianBlur stdDeviation="3"/></filter>
       </defs>
       <ellipse cx="130" cy="139" rx="108" ry="12" fill="#F2E0C8" opacity=".75" filter="url(#softMountain)"/>
-      <path d="M23 130c-7-12 0-24 12-25 5-15 21-16 29-6 14-6 24 6 18 18 8 10-1 18-13 17Z" fill="#B5C68B" opacity=".78"/>
-      <path d="M36 129c-1-18-8-27-17-35M46 124c5-16 13-24 25-29M34 111c-7-3-12-8-15-14M55 108c7-5 13-7 20-7" fill="none" stroke="#7C965C" strokeWidth="2" strokeLinecap="round"/>
-      <path d="M185 130c-4-13 5-22 17-22 7-14 22-13 28-2 13 0 17 13 8 22Z" fill="#B6C98D" opacity=".8"/>
-      <path d="M199 127c1-16 9-27 20-35M207 120c8-7 16-9 25-8M194 112c-5-7-7-12-7-18" fill="none" stroke="#7D985E" strokeWidth="2" strokeLinecap="round"/>
+      <path d="M25 130c-8-10-4-22 7-25 4-13 18-16 27-7 11-7 23 0 22 12 8 9 2 19-9 20Z" fill="#B5C68B" opacity=".78"/>
+      <path d="M39 128c0-16-6-26-15-34M49 124c4-14 12-22 23-26M36 111c-7-3-11-7-14-13M58 108c7-5 12-7 18-7" fill="none" stroke="#7C965C" strokeWidth="2" strokeLinecap="round"/>
+      <path d="M235 130c8-10 4-22-7-25-4-13-18-16-27-7-11-7-23 0-22 12-8 9-2 19 9 20Z" fill="#B5C68B" opacity=".78"/>
+      <path d="M221 128c0-16 6-26 15-34M211 124c-4-14-12-22-23-26M224 111c7-3 11-7 14-13M202 108c-7-5-12-7-18-7" fill="none" stroke="#7C965C" strokeWidth="2" strokeLinecap="round"/>
       <path d="M61 128l57-76 40 48 24-31 50 59Z" fill="url(#mountainBack)" stroke="#B88E69" strokeWidth="2" strokeLinejoin="round"/>
       <path d="M102 128l48-72 54 72Z" fill="url(#mountainFront)" stroke="#B88E69" strokeWidth="2" strokeLinejoin="round"/>
       <path d="M130 83l20-27 16 22-12-5-7 7-6-7Z" fill="#FFF8EC" opacity=".95"/>

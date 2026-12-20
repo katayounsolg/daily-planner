@@ -234,6 +234,9 @@ export function TodoList() {
   const coloredSectionsCount = drawingSections.filter((section) =>
     tasks.some((task) => taskSections[task.id] === section.id && task.completed),
   ).length;
+  const bonusTasks = tasks.filter((task) => !taskSections[task.id]);
+  const bonusCompletedCount = bonusTasks.filter((task) => task.completed).length;
+
 
   // Sort: unfinished first, then by priority, then newest first.
   const sortedTasks = [...tasks].sort((a, b) => {
@@ -358,10 +361,40 @@ export function TodoList() {
               <path d="M124 292 L145 326 L160 315 L175 326 L196 292" fill="none"/>
             </g>
             <g fill="#493D34"><circle cx="115" cy="166" r="3.5"/><circle cx="205" cy="166" r="3.5"/></g>
+            {bonusCompletedCount >= 1 && (
+              <g stroke="#493D34" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                {/* Bonus reward 1: a small walking cane appears beside the character. */}
+                <path d="M37 249 L37 330 Q37 345 51 345 Q61 345 61 335" fill="none" stroke="#B88A68" strokeWidth="8" />
+                <path d="M37 249 Q37 231 53 231" fill="none" stroke="#B88A68" strokeWidth="8" />
+                <path d="M28 348 L48 348" stroke="#B88A68" strokeWidth="5" />
+              </g>
+            )}
+            {bonusCompletedCount >= 2 && (
+              <g stroke="#493D34" strokeWidth="2.5" strokeLinejoin="round">
+                {/* Bonus reward 2: a pastel satchel appears at the character's side. */}
+                <path d="M264 286 L304 286 L310 335 L259 335 Z" fill="#B8D2ED" />
+                <path d="M273 286 Q273 265 286 265 Q299 265 299 286" fill="none" />
+                <path d="M259 300 L310 300" fill="none" />
+                <path d="M279 311 L291 311" stroke="#765D49" strokeWidth="4" strokeLinecap="round" />
+              </g>
+            )}
+            {bonusCompletedCount >= 3 && (
+              <g stroke="#493D34" strokeWidth="2" strokeLinejoin="round">
+                {/* Bonus reward 3: a tiny flower decorates the hat. */}
+                <path d="M229 38 Q214 27 219 17 Q231 12 235 28 Q243 14 253 21 Q255 34 239 37 Q254 42 247 53 Q235 56 232 42 Q222 55 212 48 Q210 37 229 38 Z" fill="#EFA4A4" />
+                <circle cx="233" cy="36" r="5" fill="#F6E5A0" />
+              </g>
+            )}
           </svg>
           <div className="mt-3 rounded-xl bg-[#F7EFE5] px-3 py-2 text-center">
             <p className="text-sm font-medium text-[#765D49]">{coloredSectionsCount} of 7 sections colored</p>
             <p className="mt-0.5 text-xs text-[#9A8572]">Your completed tasks bring the portrait to life.</p>
+            {bonusTasks.length > 0 && (
+              <p className="mt-2 border-t border-[#E9D9C8] pt-2 text-xs text-[#8B7868]">
+                Bonus details unlocked: {Math.min(bonusCompletedCount, 3)} of 3
+                {bonusTasks.length > 3 ? " · Extra tasks still count toward your daily progress." : ""}
+              </p>
+            )}
           </div>
           <div className="mt-3 flex flex-wrap justify-center gap-2">
             {drawingSections.map((section) => (

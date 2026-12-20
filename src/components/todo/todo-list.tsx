@@ -449,7 +449,14 @@ export function TodoList() {
                         className="h-8 max-w-[130px] rounded-md border border-[#E9D9C8] bg-[#FFFCF6] px-2 text-xs text-[#765D49]"
                       >
                         <option value="">Link to drawing</option>
-                        {drawingSections.map((section) => <option key={section.id} value={section.id}>{section.label}</option>)}
+                        {drawingSections
+                          .filter((section) =>
+                            taskSections[task.id] === section.id ||
+                            !Object.entries(taskSections).some(([assignedTaskId, assignedSectionId]) =>
+                              assignedTaskId !== task.id && assignedSectionId === section.id
+                            )
+                          )
+                          .map((section) => <option key={section.id} value={section.id}>{section.label}</option>)}
                       </select>
                       <Badge variant={priorityBadge[task.priority].variant}>
                         {priorityBadge[task.priority].label}

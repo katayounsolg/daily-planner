@@ -497,7 +497,7 @@ export function TodoList() {
                   )}
                   <div className="mt-3 flex flex-wrap justify-center gap-2">
                     <Button type="button" variant="outline" onClick={() => setShowFinishReview(false)} className="rounded-full border-[#D8B9AC] text-[#765D49]">Go back to my tasks</Button>
-                    <Button type="button" onClick={() => finalizeDay("incomplete")} className="rounded-full bg-[#D99A8F] text-white hover:bg-[#C98579]">Finish anyway</Button>
+                    <Button type="button" onClick={() => finalizeDay("incomplete")} className="rounded-full bg-[#D99A8F] text-white hover:bg-[#C98579]">Finish your day</Button>
                   </div>
                 </div>
               ) : (

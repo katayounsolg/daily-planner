@@ -38,6 +38,7 @@ type AnnotationStroke = {
   color: string;
   width: number;
   opacity: number;
+  isEraser?: boolean;
 };
 
 
@@ -57,6 +58,9 @@ export function TodoList() {
   const [editText, setEditText] = useState("");
   const [drawingTool, setDrawingTool] = useState<"select" | "pen" | "highlighter" | "eraser">("select");
   const [drawingColor, setDrawingColor] = useState("#EFA4A4");
+  const [penSize, setPenSize] = useState(3.5);
+  const [highlighterSize, setHighlighterSize] = useState(18);
+  const [eraserSize, setEraserSize] = useState(22);
   const [strokes, setStrokes] = useState<AnnotationStroke[]>([]);
   const [redoStrokes, setRedoStrokes] = useState<AnnotationStroke[]>([]);
   const [activeStroke, setActiveStroke] = useState<AnnotationStroke | null>(null);
@@ -90,23 +94,20 @@ export function TodoList() {
     if (drawingTool === "select") return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
-    if (drawingTool === "eraser") {
-      setStrokes((current) => current.slice(0, -1));
-      setRedoStrokes([]);
-      return;
-    }
     const point = annotationPoint(event);
+    const isEraser = drawingTool === "eraser";
     setActiveStroke({
       id: `stroke-${Date.now()}`,
       path: `M ${point.x} ${point.y}`,
-      color: drawingColor,
-      width: drawingTool === "highlighter" ? 18 : 3.5,
+      color: isEraser ? "#000000" : drawingColor,
+      width: isEraser ? eraserSize : drawingTool === "highlighter" ? highlighterSize : penSize,
       opacity: drawingTool === "highlighter" ? 0.28 : 0.95,
+      isEraser,
     });
   }
 
   function moveAnnotation(event: React.PointerEvent<SVGSVGElement>) {
-    if (!activeStroke || drawingTool === "select" || drawingTool === "eraser") return;
+    if (!activeStroke || drawingTool === "select") return;
     const point = annotationPoint(event);
     setActiveStroke((current) => current ? { ...current, path: `${current.path} L ${point.x} ${point.y}` } : null);
   }
@@ -274,9 +275,28 @@ export function TodoList() {
           <Button type="button" size="icon" variant={drawingTool === "highlighter" ? "secondary" : "ghost"} onClick={() => setDrawingTool("highlighter")} aria-label="Highlighter" title="Highlighter"><Highlighter className="h-4 w-4" /></Button>
           <Button type="button" size="icon" variant={drawingTool === "eraser" ? "secondary" : "ghost"} onClick={() => setDrawingTool("eraser")} aria-label="Eraser" title="Eraser (removes latest mark)"><Eraser className="h-4 w-4" /></Button>
           <span className="mx-1 h-6 w-px bg-[#E9D9C8]" />
-          {["#EFA4A4", "#F5C99C", "#F6E5A0", "#BBD9BD", "#B8D2ED", "#D7C2EB"].map((color) => (
-            <button key={color} type="button" onClick={() => setDrawingColor(color)} aria-label={`Choose ${color}`} title={`Choose ${color}`} className={`h-6 w-6 rounded-full border-2 transition-transform ${drawingColor === color ? "scale-110 border-[#765D49]" : "border-white shadow-sm"}`} style={{ backgroundColor: color }} />
-          ))}
+          <div className="flex items-center gap-1.5" aria-label="Pen size">
+            <span className="text-xs text-[#8B7868]">Pen</span>
+            {[{label:"Small",value:2.2,dot:4},{label:"Medium",value:3.5,dot:7},{label:"Large",value:6,dot:10}].map((size) => (
+              <button key={size.label} type="button" onClick={() => { setPenSize(size.value); setDrawingTool("pen"); }} title={`Pen size: ${size.label}`} aria-label={`Pen size ${size.label}`} className={`grid h-7 w-7 place-items-center rounded-full ${penSize === size.value ? "bg-[#F7E5DF] ring-1 ring-[#C58B7B]" : "hover:bg-[#F7EFE5]"}`}>
+                <span className="rounded-full bg-[#765D49]" style={{ width:size.dot, height:size.dot }} />
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-1.5" aria-label="Highlighter size">
+            <span className="text-xs text-[#8B7868]">Highlighter</span>
+            {[{label:"Thin",value:12,width:12},{label:"Medium",value:18,width:19},{label:"Thick",value:26,width:26}].map((size) => (
+              <button key={size.label} type="button" onClick={() => { setHighlighterSize(size.value); setDrawingTool("highlighter"); }} title={`Highlighter size: ${size.label}`} aria-label={`Highlighter size ${size.label}`} className={`grid h-7 w-8 place-items-center rounded-full ${highlighterSize === size.value ? "bg-[#F7E5DF] ring-1 ring-[#C58B7B]" : "hover:bg-[#F7EFE5]"}`}>
+                <span className="h-2 rounded-full bg-[#D99A8F]" style={{ width:size.width }} />
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-1.5" aria-label="Eraser size">
+            <span className="text-xs text-[#8B7868]">Eraser</span>
+            {[{label:"Small",value:12},{label:"Medium",value:22},{label:"Large",value:34}].map((size) => (
+              <button key={size.label} type="button" onClick={() => { setEraserSize(size.value); setDrawingTool("eraser"); }} title={`Eraser size: ${size.label}`} aria-label={`Eraser size ${size.label}`} className={`rounded-full px-1.5 py-1 text-[10px] ${eraserSize === size.value ? "bg-[#F7E5DF] text-[#765D49] ring-1 ring-[#C58B7B]" : "text-[#8B7868] hover:bg-[#F7EFE5]"}`}>{size.label}</button>
+            ))}
+          </div>
           <span className="mx-1 h-6 w-px bg-[#E9D9C8]" />
           <Button type="button" size="icon" variant="ghost" onClick={undoAnnotation} disabled={!strokes.length} aria-label="Undo" title="Undo"><Undo2 className="h-4 w-4" /></Button>
           <Button type="button" size="icon" variant="ghost" onClick={redoAnnotation} disabled={!redoStrokes.length} aria-label="Redo" title="Redo"><Redo2 className="h-4 w-4" /></Button>
@@ -384,8 +404,17 @@ export function TodoList() {
           onPointerDown={startAnnotation} onPointerMove={moveAnnotation}
           onPointerUp={finishAnnotation} onPointerCancel={finishAnnotation}
           aria-label="Personal drawing layer over task list">
-          {strokes.map((stroke) => <path key={stroke.id} d={stroke.path} fill="none" stroke={stroke.color} strokeWidth={stroke.width} strokeOpacity={stroke.opacity} strokeLinecap="round" strokeLinejoin="round" />)}
-          {activeStroke && <path d={activeStroke.path} fill="none" stroke={activeStroke.color} strokeWidth={activeStroke.width} strokeOpacity={activeStroke.opacity} strokeLinecap="round" strokeLinejoin="round" />}
+          <defs>
+            <mask id="annotation-eraser-mask">
+              <rect x="0" y="0" width="1000" height="600" fill="white" />
+              {strokes.filter((stroke) => stroke.isEraser).map((stroke) => <path key={stroke.id} d={stroke.path} fill="none" stroke="black" strokeWidth={stroke.width} strokeLinecap="round" strokeLinejoin="round" />)}
+              {activeStroke?.isEraser && <path d={activeStroke.path} fill="none" stroke="black" strokeWidth={activeStroke.width} strokeLinecap="round" strokeLinejoin="round" />}
+            </mask>
+          </defs>
+          <g mask="url(#annotation-eraser-mask)">
+            {strokes.filter((stroke) => !stroke.isEraser).map((stroke) => <path key={stroke.id} d={stroke.path} fill="none" stroke={stroke.color} strokeWidth={stroke.width} strokeOpacity={stroke.opacity} strokeLinecap="round" strokeLinejoin="round" />)}
+            {activeStroke && !activeStroke.isEraser && <path d={activeStroke.path} fill="none" stroke={activeStroke.color} strokeWidth={activeStroke.width} strokeOpacity={activeStroke.opacity} strokeLinecap="round" strokeLinejoin="round" />}
+          </g>
         </svg>
         </div>
       </Card>

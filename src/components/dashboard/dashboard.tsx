@@ -90,11 +90,21 @@ function EmptyIllustration({ kind }: { kind: "tasks" | "events" | "goals" }) {
         <path d="M65 51q0-7 8-7h105q8 0 8 8v70q0 8-8 8H73q-8 0-8-8Z" fill="url(#calendarPaper)" stroke="#82945F" strokeWidth="2.2"/>
         <path d="M83 47q0-13 8-13t8 13M119 47q0-13 8-13t8 13M155 47q0-13 8-13t8 13" fill="none" stroke="#899B68" strokeWidth="4" strokeLinecap="round"/>
         <path d="M66 62h113" stroke="#B6C38D" strokeWidth="2"/>
-        {#each [0,1,2,3] as col}
-          {#each [0,1,2] as row}
-            <rect x={80+col*24} y={72+row*16} width="13" height="11" rx="2" fill={col===2&&row===1 ? "#E9B3A7" : "#E5EBD7"} stroke={col===2&&row===1 ? "#D58E83" : "#B9C69B"} strokeWidth="1.1"/>
-          {/each}
-        {/each}
+        {[0,1,2,3].map((col) =>
+          [0,1,2].map((row) => (
+            <rect
+              key={`${col}-${row}`}
+              x={80 + col * 24}
+              y={72 + row * 16}
+              width="13"
+              height="11"
+              rx="2"
+              fill={col === 2 && row === 1 ? "#E9B3A7" : "#E5EBD7"}
+              stroke={col === 2 && row === 1 ? "#D58E83" : "#B9C69B"}
+              strokeWidth="1.1"
+            />
+          ))
+        )}
         <path d="M139 91c-4-6-12-2-8 4l8 8 8-8c4-6-4-10-8-4Z" fill="#D98F85" opacity=".9"/>
         <path d="M222 32l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z" fill="#E9B77E" opacity=".75"/>
       </svg>

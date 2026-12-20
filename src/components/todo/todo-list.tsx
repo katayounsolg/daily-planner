@@ -40,6 +40,16 @@ type AnnotationStroke = {
   opacity: number;
   isEraser?: boolean;
 };
+const drawingSections = [
+  { id: "hat", label: "Hat", color: "#EFA4A4" },
+  { id: "brim", label: "Hat brim", color: "#F5C99C" },
+  { id: "face", label: "Face", color: "#F6E5A0" },
+  { id: "left-lens", label: "Left lens", color: "#B8D2ED" },
+  { id: "right-lens", label: "Right lens", color: "#D7C2EB" },
+  { id: "beard", label: "Beard", color: "#BBD9BD" },
+  { id: "shirt", label: "Shirt", color: "#F5C99C" },
+];
+
 
 
 export function TodoList() {
@@ -56,6 +66,33 @@ export function TodoList() {
   // State for editing an existing task (which one, and the edited text).
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState("");
+  const [taskSections, setTaskSections] = useState<Record<string, string>>({});
+  const [sectionsReady, setSectionsReady] = useState(false);
+  const sectionStorageKey = `daily-planner-task-sections-${new Date().toISOString().slice(0, 10)}`;
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(sectionStorageKey);
+      if (saved) setTaskSections(JSON.parse(saved) as Record<string, string>);
+    } catch {}
+    setSectionsReady(true);
+  }, [sectionStorageKey]);
+
+  useEffect(() => {
+    if (!sectionsReady) return;
+    try {
+      window.localStorage.setItem(sectionStorageKey, JSON.stringify(taskSections));
+    } catch {}
+  }, [sectionsReady, sectionStorageKey, taskSections]);
+
+  function assignDrawingSection(taskId: string, sectionId: string) {
+    setTaskSections((current) => {
+      const next = Object.fromEntries(Object.entries(current).filter(([id, section]) => id !== taskId && section !== sectionId));
+      if (sectionId) next[taskId] = sectionId;
+      return next;
+    });
+  }
+
   const [drawingTool, setDrawingTool] = useState<"select" | "pen" | "highlighter" | "eraser">("select");
   const [drawingColor, setDrawingColor] = useState("#EFA4A4");
   const [penSize, setPenSize] = useState(3.5);
@@ -194,6 +231,9 @@ export function TodoList() {
   // ---------- Derived values ----------
 
   const completedCount = tasks.filter((t) => t.completed).length;
+  const coloredSectionsCount = drawingSections.filter((section) =>
+    tasks.some((task) => taskSections[task.id] === section.id && task.completed),
+  ).length;
 
   // Sort: unfinished first, then by priority, then newest first.
   const sortedTasks = [...tasks].sort((a, b) => {
@@ -305,29 +345,29 @@ export function TodoList() {
         <CardContent className="px-4 pb-5">
           <svg viewBox="0 0 320 370" role="img" aria-label="Minimal geometric portrait of an old man, with sections colored as tasks are completed" className="mx-auto h-auto w-full max-w-[330px]">
             <g stroke="#493D34" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round">
-              <path d="M75 91 L91 39 L130 17 L205 17 L237 48 L251 91 Z" fill={tasks[0]?.completed ? "#EFA4A4" : "#FFFCF6"} />
-              <path d="M48 99 L77 83 L248 83 L276 101 L267 120 L54 120 Z" fill={tasks[1]?.completed ? "#F5C99C" : "#FFFCF6"} />
-              <path d="M82 112 L238 112 L229 202 L207 232 L160 250 L113 232 L91 202 Z" fill={tasks[2]?.completed ? "#F6E5A0" : "#FFFCF6"} />
+              <path d="M75 91 L91 39 L130 17 L205 17 L237 48 L251 91 Z" fill={tasks.some((task) => taskSections[task.id] === "hat" && task.completed) ? "#EFA4A4" : "#FFFCF6"} />
+              <path d="M48 99 L77 83 L248 83 L276 101 L267 120 L54 120 Z" fill={tasks.some((task) => taskSections[task.id] === "brim" && task.completed) ? "#F5C99C" : "#FFFCF6"} />
+              <path d="M82 112 L238 112 L229 202 L207 232 L160 250 L113 232 L91 202 Z" fill={tasks.some((task) => taskSections[task.id] === "face" && task.completed) ? "#F6E5A0" : "#FFFCF6"} />
               <path d="M82 145 L62 133 L57 166 L88 185 Z" fill="#FFFCF6"/>
               <path d="M238 145 L258 133 L263 166 L232 185 Z" fill="#FFFCF6"/>
-              <path d="M91 145 L145 145 L149 178 L139 190 L96 190 L87 177 Z" fill={tasks[3]?.completed ? "#B8D2ED" : "#FFFCF6"} />
-              <path d="M175 145 L229 145 L233 177 L224 190 L181 190 L171 178 Z" fill={tasks[4]?.completed ? "#D7C2EB" : "#FFFCF6"} />
+              <path d="M91 145 L145 145 L149 178 L139 190 L96 190 L87 177 Z" fill={tasks.some((task) => taskSections[task.id] === "left-lens" && task.completed) ? "#B8D2ED" : "#FFFCF6"} />
+              <path d="M175 145 L229 145 L233 177 L224 190 L181 190 L171 178 Z" fill={tasks.some((task) => taskSections[task.id] === "right-lens" && task.completed) ? "#D7C2EB" : "#FFFCF6"} />
               <path d="M149 163 L171 163 M160 163 L153 194 L166 194 M143 210 Q160 220 177 210" fill="none"/>
-              <path d="M91 197 L111 216 L130 224 L160 239 L190 224 L209 216 L229 197 L224 253 L195 282 L160 300 L125 282 L96 253 Z" fill={tasks[5]?.completed ? "#BBD9BD" : "#FFFCF6"} />
-              <path d="M96 276 L124 292 L160 315 L196 292 L224 276 L258 326 L62 326 Z" fill={tasks[6]?.completed ? "#F5C99C" : "#FFFCF6"} />
+              <path d="M91 197 L111 216 L130 224 L160 239 L190 224 L209 216 L229 197 L224 253 L195 282 L160 300 L125 282 L96 253 Z" fill={tasks.some((task) => taskSections[task.id] === "beard" && task.completed) ? "#BBD9BD" : "#FFFCF6"} />
+              <path d="M96 276 L124 292 L160 315 L196 292 L224 276 L258 326 L62 326 Z" fill={tasks.some((task) => taskSections[task.id] === "shirt" && task.completed) ? "#F5C99C" : "#FFFCF6"} />
               <path d="M124 292 L145 326 L160 315 L175 326 L196 292" fill="none"/>
             </g>
             <g fill="#493D34"><circle cx="115" cy="166" r="3.5"/><circle cx="205" cy="166" r="3.5"/></g>
           </svg>
           <div className="mt-3 rounded-xl bg-[#F7EFE5] px-3 py-2 text-center">
-            <p className="text-sm font-medium text-[#765D49]">{Math.min(completedCount, 7)} of 7 sections colored</p>
+            <p className="text-sm font-medium text-[#765D49]">{coloredSectionsCount} of 7 sections colored</p>
             <p className="mt-0.5 text-xs text-[#9A8572]">Your completed tasks bring the portrait to life.</p>
           </div>
           <div className="mt-3 flex flex-wrap justify-center gap-2">
-            {["Hat","Brim","Face","Left lens","Right lens","Beard","Shirt"].map((part, index) => (
-              <span key={part} className="inline-flex items-center gap-1.5 rounded-full border border-[#E9D9C8] bg-white/70 px-2 py-1 text-[10px] text-[#765D49]">
-                <span className="h-2 w-2 rounded-full" style={{backgroundColor: tasks[index]?.completed ? ["#EFA4A4","#F5C99C","#F6E5A0","#B8D2ED","#D7C2EB","#BBD9BD","#F5C99C"][index] : "#E8DED2"}} />
-                {part}
+            {drawingSections.map((section) => (
+              <span key={section.id} className="inline-flex items-center gap-1.5 rounded-full border border-[#E9D9C8] bg-white/70 px-2 py-1 text-[10px] text-[#765D49]">
+                <span className="h-2 w-2 rounded-full" style={{backgroundColor: tasks.some((task) => taskSections[task.id] === section.id && task.completed) ? section.color : "#E8DED2"}} />
+                {section.label}
               </span>
             ))}
           </div>
@@ -402,6 +442,15 @@ export function TodoList() {
                       >
                         {task.title}
                       </span>
+                      <select
+                        value={taskSections[task.id] || ""}
+                        onChange={(e) => assignDrawingSection(task.id, e.target.value)}
+                        aria-label={`Drawing section for ${task.title}`}
+                        className="h-8 max-w-[130px] rounded-md border border-[#E9D9C8] bg-[#FFFCF6] px-2 text-xs text-[#765D49]"
+                      >
+                        <option value="">Link to drawing</option>
+                        {drawingSections.map((section) => <option key={section.id} value={section.id}>{section.label}</option>)}
+                      </select>
                       <Badge variant={priorityBadge[task.priority].variant}>
                         {priorityBadge[task.priority].label}
                       </Badge>

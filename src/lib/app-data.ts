@@ -47,6 +47,17 @@ export type FocusSession = {
   minutes: number;
 };
 
+// A read-only snapshot created when the user finalizes a day.
+export type DailyArchive = {
+  date: string;
+  tasks: Task[];
+  taskSections: Record<string, string>;
+  completedCount: number;
+  totalTasks: number;
+  status: "complete" | "incomplete";
+  finalizedAt: string;
+};
+
 // ---------- localStorage keys ----------
 // These strings are the "drawers" in the browser where each kind of
 // data is saved. Prefixed with "dp." (daily planner) to avoid clashes.
@@ -56,6 +67,7 @@ export const STORAGE_KEYS = {
   notes: "dp.notes",
   events: "dp.events",
   focus: "dp.focusSessions",
+  dailyArchives: "dp.dailyArchives", // finalized daily task snapshots for statistics
   userName: "dp.userName", // the user's first name (for greetings)
   briefing: "dp.briefing", // cached "Today's AI Briefing" { date, text }
 } as const;

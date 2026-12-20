@@ -69,6 +69,30 @@ export function TodoList() {
   const [taskSections, setTaskSections] = useState<Record<string, string>>({});
   const [sectionsReady, setSectionsReady] = useState(false);
   const sectionStorageKey = `daily-planner-task-sections-${new Date().toISOString().slice(0, 10)}`;
+  const [dayFinished, setDayFinished] = useState(false);
+  const [dayFinishReady, setDayFinishReady] = useState(false);
+  const dayFinishStorageKey = `daily-planner-day-finished-${new Date().toISOString().slice(0, 10)}`;
+
+  useEffect(() => {
+    try {
+      setDayFinished(window.localStorage.getItem(dayFinishStorageKey) === "true");
+    } catch {}
+    setDayFinishReady(true);
+  }, [dayFinishStorageKey]);
+
+  useEffect(() => {
+    if (!dayFinishReady) return;
+    try {
+      window.localStorage.setItem(dayFinishStorageKey, String(dayFinished));
+    } catch {}
+  }, [dayFinishReady, dayFinishStorageKey, dayFinished]);
+
+  function finishDay() {
+    if (tasks.length === 0 || completedCount !== tasks.length) return;
+    setDayFinished(true);
+    toast.success("Your day is complete! Beautiful work!");
+  }
+
 
   useEffect(() => {
     try {
@@ -236,6 +260,8 @@ export function TodoList() {
   ).length;
   const bonusTasks = tasks.filter((task) => !taskSections[task.id]);
   const bonusCompletedCount = bonusTasks.filter((task) => task.completed).length;
+  const allTasksCompleted = tasks.length > 0 && completedCount === tasks.length;
+
 
 
   // Sort: unfinished first, then by priority, then newest first.
@@ -348,17 +374,17 @@ export function TodoList() {
         <CardContent className="px-4 pb-5">
           <svg viewBox="0 0 320 370" role="img" aria-label="Minimal geometric portrait of an old man, with sections colored as tasks are completed" className="mx-auto h-auto w-full max-w-[330px]">
             <g stroke="#493D34" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round">
-              <path d="M75 91 L91 39 L130 17 L205 17 L237 48 L251 91 Z" fill={tasks.some((task) => taskSections[task.id] === "hat" && task.completed) ? "#EFA4A4" : "#FFFCF6"} />
-              <path d="M48 99 L77 83 L248 83 L276 101 L267 120 L54 120 Z" fill={tasks.some((task) => taskSections[task.id] === "brim" && task.completed) ? "#F5C99C" : "#FFFCF6"} />
-              <path d="M82 112 L238 112 L229 202 L207 232 L160 250 L113 232 L91 202 Z" fill={tasks.some((task) => taskSections[task.id] === "face" && task.completed) ? "#F6E5A0" : "#FFFCF6"} />
+              <path d="M75 91 L91 39 L130 17 L205 17 L237 48 L251 91 Z" fill={dayFinished || tasks.some((task) => taskSections[task.id] === "hat" && task.completed) ? "#EFA4A4" : "#FFFCF6"} />
+              <path d="M48 99 L77 83 L248 83 L276 101 L267 120 L54 120 Z" fill={dayFinished || tasks.some((task) => taskSections[task.id] === "brim" && task.completed) ? "#F5C99C" : "#FFFCF6"} />
+              <path d="M82 112 L238 112 L229 202 L207 232 L160 250 L113 232 L91 202 Z" fill={dayFinished || tasks.some((task) => taskSections[task.id] === "face" && task.completed) ? "#F6E5A0" : "#FFFCF6"} />
               {/* Ears are part of the face section and color in with it. */}
               <path d="M82 145 L62 133 L57 166 L88 185 Z" fill={tasks.some((task) => taskSections[task.id] === "face" && task.completed) ? "#F6E5A0" : "#FFFCF6"}/>
               <path d="M238 145 L258 133 L263 166 L232 185 Z" fill={tasks.some((task) => taskSections[task.id] === "face" && task.completed) ? "#F6E5A0" : "#FFFCF6"}/>
-              <path d="M91 145 L145 145 L149 178 L139 190 L96 190 L87 177 Z" fill={tasks.some((task) => taskSections[task.id] === "left-lens" && task.completed) ? "#B8D2ED" : "#FFFCF6"} />
-              <path d="M175 145 L229 145 L233 177 L224 190 L181 190 L171 178 Z" fill={tasks.some((task) => taskSections[task.id] === "right-lens" && task.completed) ? "#D7C2EB" : "#FFFCF6"} />
+              <path d="M91 145 L145 145 L149 178 L139 190 L96 190 L87 177 Z" fill={dayFinished || tasks.some((task) => taskSections[task.id] === "left-lens" && task.completed) ? "#B8D2ED" : "#FFFCF6"} />
+              <path d="M175 145 L229 145 L233 177 L224 190 L181 190 L171 178 Z" fill={dayFinished || tasks.some((task) => taskSections[task.id] === "right-lens" && task.completed) ? "#D7C2EB" : "#FFFCF6"} />
               <path d="M149 163 L171 163 M160 163 L153 194 L166 194 M143 210 Q160 220 177 210" fill="none"/>
-              <path d="M91 197 L111 216 L130 224 L160 239 L190 224 L209 216 L229 197 L224 253 L195 282 L160 300 L125 282 L96 253 Z" fill={tasks.some((task) => taskSections[task.id] === "beard" && task.completed) ? "#BBD9BD" : "#FFFCF6"} />
-              <path d="M96 276 L124 292 L160 315 L196 292 L224 276 L258 326 L62 326 Z" fill={tasks.some((task) => taskSections[task.id] === "shirt" && task.completed) ? "#F5C99C" : "#FFFCF6"} />
+              <path d="M91 197 L111 216 L130 224 L160 239 L190 224 L209 216 L229 197 L224 253 L195 282 L160 300 L125 282 L96 253 Z" fill={dayFinished || tasks.some((task) => taskSections[task.id] === "beard" && task.completed) ? "#BBD9BD" : "#FFFCF6"} />
+              <path d="M96 276 L124 292 L160 315 L196 292 L224 276 L258 326 L62 326 Z" fill={dayFinished || tasks.some((task) => taskSections[task.id] === "shirt" && task.completed) ? "#F5C99C" : "#FFFCF6"} />
               <path d="M124 292 L145 326 L160 315 L175 326 L196 292" fill="none"/>
             </g>
             <g fill="#493D34"><circle cx="115" cy="166" r="3.5"/><circle cx="205" cy="166" r="3.5"/></g>
@@ -388,8 +414,27 @@ export function TodoList() {
             )}
           </svg>
           <div className="mt-3 rounded-xl bg-[#F7EFE5] px-3 py-2 text-center">
-            <p className="text-sm font-medium text-[#765D49]">{coloredSectionsCount} of 7 sections colored</p>
+            <p className="text-sm font-medium text-[#765D49]">{dayFinished ? "7" : coloredSectionsCount} of 7 sections colored</p>
             <p className="mt-0.5 text-xs text-[#9A8572]">Your completed tasks bring the portrait to life.</p>
+            <div className="mt-3 flex flex-col items-center gap-1.5">
+              {dayFinished ? (
+                <p className="rounded-full bg-[#E7F1E5] px-4 py-2 text-sm font-semibold text-[#557A5D]">Day completed! See you tomorrow ✨</p>
+              ) : (
+                <>
+                  <Button
+                    type="button"
+                    onClick={finishDay}
+                    disabled={!allTasksCompleted}
+                    className="rounded-full bg-[#E7EBDD] px-5 text-[#526448] hover:bg-[#DCE5D3] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Finish day
+                  </Button>
+                  <span className="text-[11px] text-[#9A8572]">
+                    {allTasksCompleted ? "Finish your day and complete the drawing." : "Complete all tasks to finish your day."}
+                  </span>
+                </>
+              )}
+            </div>
             {bonusTasks.length > 0 && (
               <p className="mt-2 border-t border-[#E9D9C8] pt-2 text-xs text-[#8B7868]">
                 Bonus details unlocked: {Math.min(bonusCompletedCount, 3)} of 3
@@ -476,22 +521,33 @@ export function TodoList() {
                       >
                         {task.title}
                       </span>
-                      <select
-                        value={taskSections[task.id] || ""}
-                        onChange={(e) => assignDrawingSection(task.id, e.target.value)}
-                        aria-label={`Drawing section for ${task.title}`}
-                        className="h-8 max-w-[130px] rounded-md border border-[#E9D9C8] bg-[#FFFCF6] px-2 text-xs text-[#765D49]"
-                      >
-                        <option value="">Link to drawing</option>
-                        {drawingSections
-                          .filter((section) =>
-                            taskSections[task.id] === section.id ||
-                            !Object.entries(taskSections).some(([assignedTaskId, assignedSectionId]) =>
-                              assignedTaskId !== task.id && assignedSectionId === section.id
-                            )
+                      {(
+                        drawingSections.some((section) =>
+                          taskSections[task.id] === section.id ||
+                          !Object.entries(taskSections).some(([assignedTaskId, assignedSectionId]) =>
+                            assignedTaskId !== task.id && assignedSectionId === section.id
                           )
-                          .map((section) => <option key={section.id} value={section.id}>{section.label}</option>)}
-                      </select>
+                        )
+                      ) ? (
+                        <select
+                          value={taskSections[task.id] || ""}
+                          onChange={(e) => assignDrawingSection(task.id, e.target.value)}
+                          aria-label={`Drawing section for ${task.title}`}
+                          className="h-8 max-w-[130px] rounded-md border border-[#E9D9C8] bg-[#FFFCF6] px-2 text-xs text-[#765D49]"
+                        >
+                          <option value="">Choose section</option>
+                          {drawingSections
+                            .filter((section) =>
+                              taskSections[task.id] === section.id ||
+                              !Object.entries(taskSections).some(([assignedTaskId, assignedSectionId]) =>
+                                assignedTaskId !== task.id && assignedSectionId === section.id
+                              )
+                            )
+                            .map((section) => <option key={section.id} value={section.id}>{section.label}</option>)}
+                        </select>
+                      ) : (
+                        <span className="inline-flex h-8 min-w-[110px] items-center justify-center rounded-full border border-[#E9D9C8] bg-[#F7EFE5] px-3 text-xs font-medium text-[#9A765C]">Reward</span>
+                      )}
                       <Badge variant={priorityBadge[task.priority].variant}>
                         {priorityBadge[task.priority].label}
                       </Badge>

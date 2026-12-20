@@ -3,7 +3,7 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil, Trash2, Check, X, Plus } from "lucide-react";
+import { Pencil, Trash2, Check, X, Plus, Palette } from "lucide-react";
 import { toast } from "sonner";
 import {
   type Task,
@@ -116,7 +116,33 @@ export function TodoList() {
   });
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6">
+      {/* ---------- Daily drawing area (artwork will be added later) ---------- */}
+      <Card className="overflow-hidden rounded-[1.75rem] border-[#E9D9C8] bg-[#FFFCF6] shadow-[0_5px_18px_rgba(115,82,55,0.06)]">
+        <CardContent className="p-5 sm:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <CardTitle className="text-xl text-[#493326]">Today&apos;s Canvas</CardTitle>
+              <p className="mt-1 text-sm text-[#8B7868]">
+                Complete your tasks and bring today&apos;s drawing to life.
+              </p>
+            </div>
+            <span className="rounded-full border border-[#EADCCB] bg-[#F7EFE5] px-3 py-1.5 text-xs font-medium text-[#947B67]">
+              Artwork coming soon
+            </span>
+          </div>
+          <div className="mt-5 flex min-h-[150px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#DCCAB7] bg-[#FBF6ED] px-5 py-7 text-center">
+            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#F4E5D9] text-[#B77D61]">
+              <Palette className="h-6 w-6" strokeWidth={1.7} />
+            </span>
+            <p className="mt-3 font-medium text-[#654B39]">Your daily illustration will appear here</p>
+            <p className="mt-1 max-w-md text-sm leading-6 text-[#988575]">
+              We&apos;ll add your original coloring artwork here and connect its sections to your tasks.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* ---------- Add-task card ---------- */}
       <Card>
         <CardHeader>

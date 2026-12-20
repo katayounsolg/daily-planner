@@ -275,6 +275,20 @@ export function TodoList() {
           <Button type="button" size="icon" variant={drawingTool === "highlighter" ? "secondary" : "ghost"} onClick={() => setDrawingTool("highlighter")} aria-label="Highlighter" title="Highlighter"><Highlighter className="h-4 w-4" /></Button>
           <Button type="button" size="icon" variant={drawingTool === "eraser" ? "secondary" : "ghost"} onClick={() => setDrawingTool("eraser")} aria-label="Eraser" title="Eraser (removes latest mark)"><Eraser className="h-4 w-4" /></Button>
           <span className="mx-1 h-6 w-px bg-[#E9D9C8]" />
+          <div className="flex items-center gap-1.5" aria-label="Pastel colors">
+            {["#EFA4A4", "#F5C99C", "#F6E5A0", "#BBD9BD", "#B8D2ED", "#D7C2EB"].map((color) => (
+              <button
+                key={color}
+                type="button"
+                onClick={() => setDrawingColor(color)}
+                aria-label={`Choose color ${color}`}
+                title={`Choose color ${color}`}
+                className={`h-6 w-6 rounded-full border-2 transition-transform ${drawingColor === color ? "scale-110 border-[#765D49] ring-1 ring-[#E9D9C8]" : "border-white shadow-sm hover:scale-105"}`}
+                style={{ backgroundColor: color }}
+              />
+            ))}
+          </div>
+          <span className="mx-1 h-6 w-px bg-[#E9D9C8]" />
           <div className="flex items-center gap-1.5" aria-label="Pen size">
             <span className="text-xs text-[#8B7868]">Pen</span>
             {[{label:"Small",value:2.2,dot:4},{label:"Medium",value:3.5,dot:7},{label:"Large",value:6,dot:10}].map((size) => (

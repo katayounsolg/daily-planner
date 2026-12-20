@@ -2,8 +2,8 @@
 // Tasks are saved in the browser via our useLocalStorage hook.
 "use client";
 
-import { useState } from "react";
-import { Pencil, Trash2, Check, X, Plus, Palette } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Pencil, Trash2, Check, X, Plus, Palette, Highlighter, Eraser, MousePointer2, Undo2, Redo2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   type Task,
@@ -32,6 +32,14 @@ const priorityBadge: Record<Priority, { label: string; variant: "destructive" | 
 
 // Used to sort tasks so higher priority shows first.
 const priorityRank: Record<Priority, number> = { high: 0, medium: 1, low: 2 };
+type AnnotationStroke = {
+  id: string;
+  path: string;
+  color: string;
+  width: number;
+  opacity: number;
+};
+
 
 export function TodoList() {
   // The saved list of tasks (persists in localStorage).
@@ -47,6 +55,85 @@ export function TodoList() {
   // State for editing an existing task (which one, and the edited text).
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState("");
+  const [drawingTool, setDrawingTool] = useState<"select" | "pen" | "highlighter" | "eraser">("select");
+  const [drawingColor, setDrawingColor] = useState("#EFA4A4");
+  const [strokes, setStrokes] = useState<AnnotationStroke[]>([]);
+  const [redoStrokes, setRedoStrokes] = useState<AnnotationStroke[]>([]);
+  const [activeStroke, setActiveStroke] = useState<AnnotationStroke | null>(null);
+  const [annotationsReady, setAnnotationsReady] = useState(false);
+  const annotationStorageKey = `daily-planner-annotations-${new Date().toISOString().slice(0, 10)}`;
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(annotationStorageKey);
+      if (saved) setStrokes(JSON.parse(saved) as AnnotationStroke[]);
+    } catch {}
+    setAnnotationsReady(true);
+  }, [annotationStorageKey]);
+
+  useEffect(() => {
+    if (!annotationsReady) return;
+    try {
+      window.localStorage.setItem(annotationStorageKey, JSON.stringify(strokes));
+    } catch {}
+  }, [annotationsReady, annotationStorageKey, strokes]);
+
+  function annotationPoint(event: React.PointerEvent<SVGSVGElement>) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    return {
+      x: Math.max(0, Math.min(1000, ((event.clientX - rect.left) / rect.width) * 1000)),
+      y: Math.max(0, Math.min(600, ((event.clientY - rect.top) / rect.height) * 600)),
+    };
+  }
+
+  function startAnnotation(event: React.PointerEvent<SVGSVGElement>) {
+    if (drawingTool === "select") return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    if (drawingTool === "eraser") {
+      setStrokes((current) => current.slice(0, -1));
+      setRedoStrokes([]);
+      return;
+    }
+    const point = annotationPoint(event);
+    setActiveStroke({
+      id: `stroke-${Date.now()}`,
+      path: `M ${point.x} ${point.y}`,
+      color: drawingColor,
+      width: drawingTool === "highlighter" ? 18 : 3.5,
+      opacity: drawingTool === "highlighter" ? 0.28 : 0.95,
+    });
+  }
+
+  function moveAnnotation(event: React.PointerEvent<SVGSVGElement>) {
+    if (!activeStroke || drawingTool === "select" || drawingTool === "eraser") return;
+    const point = annotationPoint(event);
+    setActiveStroke((current) => current ? { ...current, path: `${current.path} L ${point.x} ${point.y}` } : null);
+  }
+
+  function finishAnnotation() {
+    if (!activeStroke) return;
+    setStrokes((current) => [...current, activeStroke]);
+    setRedoStrokes([]);
+    setActiveStroke(null);
+  }
+
+  function undoAnnotation() {
+    setStrokes((current) => {
+      if (!current.length) return current;
+      setRedoStrokes((redo) => [...redo, current[current.length - 1]]);
+      return current.slice(0, -1);
+    });
+  }
+
+  function redoAnnotation() {
+    setRedoStrokes((current) => {
+      if (!current.length) return current;
+      setStrokes((existing) => [...existing, current[current.length - 1]]);
+      return current.slice(0, -1);
+    });
+  }
+
 
   // ---------- Actions ----------
 
@@ -178,6 +265,26 @@ export function TodoList() {
         </CardContent>
       </Card>
 
+      {/* ---------- Personal annotation tools ---------- */}
+      <Card className="mx-auto w-full max-w-2xl rounded-2xl border-[#E9D9C8] bg-[#FFFCF6] shadow-[0_3px_12px_rgba(115,82,55,0.04)]">
+        <CardContent className="flex flex-wrap items-center gap-2 p-3">
+          <span className="mr-1 text-sm font-medium text-[#765D49]">Customize your list</span>
+          <Button type="button" size="icon" variant={drawingTool === "select" ? "secondary" : "ghost"} onClick={() => setDrawingTool("select")} aria-label="Select" title="Select"><MousePointer2 className="h-4 w-4" /></Button>
+          <Button type="button" size="icon" variant={drawingTool === "pen" ? "secondary" : "ghost"} onClick={() => setDrawingTool("pen")} aria-label="Pencil" title="Pencil"><Pencil className="h-4 w-4" /></Button>
+          <Button type="button" size="icon" variant={drawingTool === "highlighter" ? "secondary" : "ghost"} onClick={() => setDrawingTool("highlighter")} aria-label="Highlighter" title="Highlighter"><Highlighter className="h-4 w-4" /></Button>
+          <Button type="button" size="icon" variant={drawingTool === "eraser" ? "secondary" : "ghost"} onClick={() => setDrawingTool("eraser")} aria-label="Eraser" title="Eraser (removes latest mark)"><Eraser className="h-4 w-4" /></Button>
+          <span className="mx-1 h-6 w-px bg-[#E9D9C8]" />
+          {["#EFA4A4", "#F5C99C", "#F6E5A0", "#BBD9BD", "#B8D2ED", "#D7C2EB"].map((color) => (
+            <button key={color} type="button" onClick={() => setDrawingColor(color)} aria-label={`Choose ${color}`} title={`Choose ${color}`} className={`h-6 w-6 rounded-full border-2 transition-transform ${drawingColor === color ? "scale-110 border-[#765D49]" : "border-white shadow-sm"}`} style={{ backgroundColor: color }} />
+          ))}
+          <span className="mx-1 h-6 w-px bg-[#E9D9C8]" />
+          <Button type="button" size="icon" variant="ghost" onClick={undoAnnotation} disabled={!strokes.length} aria-label="Undo" title="Undo"><Undo2 className="h-4 w-4" /></Button>
+          <Button type="button" size="icon" variant="ghost" onClick={redoAnnotation} disabled={!redoStrokes.length} aria-label="Redo" title="Redo"><Redo2 className="h-4 w-4" /></Button>
+          <Button type="button" size="icon" variant="ghost" onClick={() => { setStrokes([]); setRedoStrokes([]); }} disabled={!strokes.length} aria-label="Clear marks" title="Clear marks"><Trash2 className="h-4 w-4" /></Button>
+          <span className="ml-auto text-xs text-[#9A8572]">{drawingTool === "select" ? "Choose a tool to draw on your task list" : drawingTool === "eraser" ? "Tap to erase the latest mark" : "Draw directly over your task list"}</span>
+        </CardContent>
+      </Card>
+
       {/* ---------- Task list card ---------- */}
       <Card className="mx-auto w-full max-w-2xl">
         <CardHeader>
@@ -188,6 +295,7 @@ export function TodoList() {
             </span>
           </CardTitle>
         </CardHeader>
+        <div className="relative">
         <CardContent>
           {tasks.length === 0 ? (
             <p className="py-8 text-center text-muted-foreground">
@@ -271,6 +379,15 @@ export function TodoList() {
             </ul>
           )}
         </CardContent>
+        <svg viewBox="0 0 1000 600" preserveAspectRatio="none"
+          className={`absolute inset-0 z-10 h-full w-full ${drawingTool === "select" ? "pointer-events-none" : "cursor-crosshair touch-none"}`}
+          onPointerDown={startAnnotation} onPointerMove={moveAnnotation}
+          onPointerUp={finishAnnotation} onPointerCancel={finishAnnotation}
+          aria-label="Personal drawing layer over task list">
+          {strokes.map((stroke) => <path key={stroke.id} d={stroke.path} fill="none" stroke={stroke.color} strokeWidth={stroke.width} strokeOpacity={stroke.opacity} strokeLinecap="round" strokeLinejoin="round" />)}
+          {activeStroke && <path d={activeStroke.path} fill="none" stroke={activeStroke.color} strokeWidth={activeStroke.width} strokeOpacity={activeStroke.opacity} strokeLinecap="round" strokeLinejoin="round" />}
+        </svg>
+        </div>
       </Card>
     </div>
   );

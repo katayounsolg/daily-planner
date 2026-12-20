@@ -476,7 +476,7 @@ export function TodoList() {
             <div className="mt-3 flex flex-col items-center gap-2">
               {dayFinished ? (
                 <div className={`w-full rounded-2xl px-4 py-3 text-center ${finishOutcome === "complete" ? "bg-[#E7F1E5]" : "bg-[#F8E8E2]"}`}>
-                  <div className="mb-1 text-3xl ${finishOutcome === "complete" ? "animate-bounce" : "animate-pulse"}">
+                  <div className={`mb-1 text-3xl ${finishOutcome === "complete" ? "animate-bounce" : "animate-pulse"}`}>
                     {finishOutcome === "complete" ? "🎉✨🥳" : "🥺💧"}
                   </div>
                   <p className={`text-sm font-semibold ${finishOutcome === "complete" ? "text-[#557A5D]" : "text-[#A66F64]"}`}>

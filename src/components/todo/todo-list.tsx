@@ -351,8 +351,9 @@ export function TodoList() {
               <path d="M75 91 L91 39 L130 17 L205 17 L237 48 L251 91 Z" fill={tasks.some((task) => taskSections[task.id] === "hat" && task.completed) ? "#EFA4A4" : "#FFFCF6"} />
               <path d="M48 99 L77 83 L248 83 L276 101 L267 120 L54 120 Z" fill={tasks.some((task) => taskSections[task.id] === "brim" && task.completed) ? "#F5C99C" : "#FFFCF6"} />
               <path d="M82 112 L238 112 L229 202 L207 232 L160 250 L113 232 L91 202 Z" fill={tasks.some((task) => taskSections[task.id] === "face" && task.completed) ? "#F6E5A0" : "#FFFCF6"} />
-              <path d="M82 145 L62 133 L57 166 L88 185 Z" fill="#FFFCF6"/>
-              <path d="M238 145 L258 133 L263 166 L232 185 Z" fill="#FFFCF6"/>
+              {/* Ears are part of the face section and color in with it. */}
+              <path d="M82 145 L62 133 L57 166 L88 185 Z" fill={tasks.some((task) => taskSections[task.id] === "face" && task.completed) ? "#F6E5A0" : "#FFFCF6"}/>
+              <path d="M238 145 L258 133 L263 166 L232 185 Z" fill={tasks.some((task) => taskSections[task.id] === "face" && task.completed) ? "#F6E5A0" : "#FFFCF6"}/>
               <path d="M91 145 L145 145 L149 178 L139 190 L96 190 L87 177 Z" fill={tasks.some((task) => taskSections[task.id] === "left-lens" && task.completed) ? "#B8D2ED" : "#FFFCF6"} />
               <path d="M175 145 L229 145 L233 177 L224 190 L181 190 L171 178 Z" fill={tasks.some((task) => taskSections[task.id] === "right-lens" && task.completed) ? "#D7C2EB" : "#FFFCF6"} />
               <path d="M149 163 L171 163 M160 163 L153 194 L166 194 M143 210 Q160 220 177 210" fill="none"/>

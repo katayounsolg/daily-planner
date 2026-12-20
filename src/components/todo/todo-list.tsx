@@ -8,8 +8,10 @@ import { toast } from "sonner";
 import {
   type Task,
   type Priority,
+  type DailyArchive,
   STORAGE_KEYS,
   newId,
+  todayKey,
 } from "@/lib/app-data";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { Button } from "@/components/ui/button";
@@ -58,6 +60,10 @@ export function TodoList() {
     STORAGE_KEYS.tasks,
     [],
   );
+  const { value: dailyArchives, setValue: setDailyArchives } = useLocalStorage<DailyArchive[]>(
+    STORAGE_KEYS.dailyArchives,
+    [],
+  );
 
   // Form state for adding a new task.
   const [title, setTitle] = useState("");
@@ -71,7 +77,10 @@ export function TodoList() {
   const sectionStorageKey = `daily-planner-task-sections-${new Date().toISOString().slice(0, 10)}`;
   const [dayFinished, setDayFinished] = useState(false);
   const [dayFinishReady, setDayFinishReady] = useState(false);
-  const dayFinishStorageKey = `daily-planner-day-finished-${new Date().toISOString().slice(0, 10)}`;
+  const [showFinishReview, setShowFinishReview] = useState(false);
+  const [finishOutcome, setFinishOutcome] = useState<"complete" | "incomplete" | null>(null);
+  const today = todayKey();
+  const dayFinishStorageKey = `daily-planner-day-finished-${today}`;
 
   useEffect(() => {
     try {
@@ -87,10 +96,46 @@ export function TodoList() {
     } catch {}
   }, [dayFinishReady, dayFinishStorageKey, dayFinished]);
 
-  function finishDay() {
-    if (tasks.length === 0 || completedCount !== tasks.length) return;
+  useEffect(() => {
+    const savedArchive = dailyArchives.find((archive) => archive.date === today);
+    if (savedArchive) setFinishOutcome(savedArchive.status);
+  }, [dailyArchives, today]);
+
+  function finalizeDay(status: "complete" | "incomplete") {
+    const archive: DailyArchive = {
+      date: today,
+      tasks: tasks.map((task) => ({ ...task })),
+      taskSections: { ...taskSections },
+      completedCount,
+      totalTasks: tasks.length,
+      status,
+      finalizedAt: new Date().toISOString(),
+    };
+    setDailyArchives([
+      ...dailyArchives.filter((item) => item.date !== today),
+      archive,
+    ]);
+    setFinishOutcome(status);
+    setShowFinishReview(false);
     setDayFinished(true);
-    toast.success("Your day is complete! Beautiful work!");
+    if (status === "complete") {
+      toast.success("Your day is complete! Beautiful work!");
+    } else {
+      toast("Your day has been saved. Tomorrow is a fresh start.");
+    }
+  }
+
+  function finishDay() {
+    if (dayFinished) return;
+    if (allTasksCompleted) {
+      finalizeDay("complete");
+      return;
+    }
+    if (!showFinishReview) {
+      setShowFinishReview(true);
+      return;
+    }
+    finalizeDay("incomplete");
   }
 
 
@@ -110,6 +155,7 @@ export function TodoList() {
   }, [sectionsReady, sectionStorageKey, taskSections]);
 
   function assignDrawingSection(taskId: string, sectionId: string) {
+    if (dayFinished) return;
     setTaskSections((current) => {
       const next = Object.fromEntries(Object.entries(current).filter(([id, section]) => id !== taskId && section !== sectionId));
       if (sectionId) next[taskId] = sectionId;
@@ -152,7 +198,7 @@ export function TodoList() {
   }
 
   function startAnnotation(event: React.PointerEvent<SVGSVGElement>) {
-    if (drawingTool === "select") return;
+    if (dayFinished || drawingTool === "select") return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
     const point = annotationPoint(event);
@@ -168,19 +214,20 @@ export function TodoList() {
   }
 
   function moveAnnotation(event: React.PointerEvent<SVGSVGElement>) {
-    if (!activeStroke || drawingTool === "select") return;
+    if (dayFinished || !activeStroke || drawingTool === "select") return;
     const point = annotationPoint(event);
     setActiveStroke((current) => current ? { ...current, path: `${current.path} L ${point.x} ${point.y}` } : null);
   }
 
   function finishAnnotation() {
-    if (!activeStroke) return;
+    if (dayFinished || !activeStroke) return;
     setStrokes((current) => [...current, activeStroke]);
     setRedoStrokes([]);
     setActiveStroke(null);
   }
 
   function undoAnnotation() {
+    if (dayFinished) return;
     setStrokes((current) => {
       if (!current.length) return current;
       setRedoStrokes((redo) => [...redo, current[current.length - 1]]);
@@ -189,6 +236,7 @@ export function TodoList() {
   }
 
   function redoAnnotation() {
+    if (dayFinished) return;
     setRedoStrokes((current) => {
       if (!current.length) return current;
       setStrokes((existing) => [...existing, current[current.length - 1]]);
@@ -200,6 +248,7 @@ export function TodoList() {
   // ---------- Actions ----------
 
   function addTask() {
+    if (dayFinished) return;
     const trimmed = title.trim();
     if (!trimmed) return; // ignore empty input
 
@@ -217,6 +266,7 @@ export function TodoList() {
   }
 
   function toggleTask(id: string) {
+    if (dayFinished) return;
     setTasks(
       tasks.map((t) =>
         t.id === id
@@ -232,16 +282,19 @@ export function TodoList() {
   }
 
   function deleteTask(id: string) {
+    if (dayFinished) return;
     setTasks(tasks.filter((t) => t.id !== id));
     toast("Task deleted");
   }
 
   function startEdit(task: Task) {
+    if (dayFinished) return;
     setEditingId(task.id);
     setEditText(task.title);
   }
 
   function saveEdit() {
+    if (dayFinished) return;
     const trimmed = editText.trim();
     if (trimmed) {
       setTasks(
@@ -277,6 +330,7 @@ export function TodoList() {
       {/* Daily illustration is displayed beside the task list below. */}
 
       {/* ---------- Add-task card ---------- */}
+      <fieldset disabled={dayFinished} className="contents">
       <Card className="mx-auto w-full max-w-2xl">
         <CardHeader>
           <CardTitle>Add a task</CardTitle>
@@ -310,8 +364,10 @@ export function TodoList() {
           </div>
         </CardContent>
       </Card>
+      </fieldset>
 
       {/* ---------- Personal annotation tools ---------- */}
+      <fieldset disabled={dayFinished} className="contents">
       <Card className="mx-auto w-full max-w-2xl rounded-2xl border-[#E9D9C8] bg-[#FFFCF6] shadow-[0_3px_12px_rgba(115,82,55,0.04)]">
         <CardContent className="flex flex-wrap items-center gap-2 p-3">
           <span className="mr-1 text-sm font-medium text-[#765D49]">Customize your list</span>
@@ -363,6 +419,7 @@ export function TodoList() {
           <span className="ml-auto text-xs text-[#9A8572]">{drawingTool === "select" ? "Choose a tool to draw on your task list" : drawingTool === "eraser" ? "Tap to erase the latest mark" : "Draw directly over your task list"}</span>
         </CardContent>
       </Card>
+      </fieldset>
 
       {/* ---------- Daily drawing + task list ---------- */}
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(260px,0.78fr)_minmax(0,1.22fr)]">
@@ -416,21 +473,44 @@ export function TodoList() {
           <div className="mt-3 rounded-xl bg-[#F7EFE5] px-3 py-2 text-center">
             <p className="text-sm font-medium text-[#765D49]">{dayFinished ? "7" : coloredSectionsCount} of 7 sections colored</p>
             <p className="mt-0.5 text-xs text-[#9A8572]">Your completed tasks bring the portrait to life.</p>
-            <div className="mt-3 flex flex-col items-center gap-1.5">
+            <div className="mt-3 flex flex-col items-center gap-2">
               {dayFinished ? (
-                <p className="rounded-full bg-[#E7F1E5] px-4 py-2 text-sm font-semibold text-[#557A5D]">Day completed! See you tomorrow ✨</p>
+                <div className={`w-full rounded-2xl px-4 py-3 text-center ${finishOutcome === "complete" ? "bg-[#E7F1E5]" : "bg-[#F8E8E2]"}`}>
+                  <div className="mb-1 text-3xl ${finishOutcome === "complete" ? "animate-bounce" : "animate-pulse"}">
+                    {finishOutcome === "complete" ? "🎉✨🥳" : "🥺💧"}
+                  </div>
+                  <p className={`text-sm font-semibold ${finishOutcome === "complete" ? "text-[#557A5D]" : "text-[#A66F64]"}`}>
+                    {finishOutcome === "complete" ? "Wonderful! You completed your day!" : "Day finalized — not every task was completed."}
+                  </p>
+                  <p className="mt-1 text-xs text-[#8B7868]">Your day has been saved to your progress history. This list is now read-only.</p>
+                </div>
+              ) : showFinishReview ? (
+                <div className="w-full rounded-2xl border border-[#E6C6B9] bg-[#FFF5F0] p-3 text-left">
+                  <p className="font-semibold text-[#9E6258]">Some tasks are still unfinished.</p>
+                  <p className="mt-1 text-xs text-[#8B7868]">Your drawing is not complete yet. These tasks will be saved as unfinished:</p>
+                  {tasks.filter((task) => !task.completed).length > 0 ? (
+                    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-[#765D49]">
+                      {tasks.filter((task) => !task.completed).map((task) => <li key={task.id}>{task.title}</li>)}
+                    </ul>
+                  ) : (
+                    <p className="mt-2 text-sm text-[#765D49]">You haven't added any tasks today.</p>
+                  )}
+                  <div className="mt-3 flex flex-wrap justify-center gap-2">
+                    <Button type="button" variant="outline" onClick={() => setShowFinishReview(false)} className="rounded-full border-[#D8B9AC] text-[#765D49]">Go back to my tasks</Button>
+                    <Button type="button" onClick={() => finalizeDay("incomplete")} className="rounded-full bg-[#D99A8F] text-white hover:bg-[#C98579]">Finish anyway</Button>
+                  </div>
+                </div>
               ) : (
                 <>
                   <Button
                     type="button"
                     onClick={finishDay}
-                    disabled={!allTasksCompleted}
-                    className="rounded-full bg-[#E7EBDD] px-5 text-[#526448] hover:bg-[#DCE5D3] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="rounded-full bg-[#E7EBDD] px-5 text-[#526448] hover:bg-[#DCE5D3]"
                   >
-                    Finish day
+                    Finish your day
                   </Button>
-                  <span className="text-[11px] text-[#9A8572]">
-                    {allTasksCompleted ? "Finish your day and complete the drawing." : "Complete all tasks to finish your day."}
+                  <span className="text-center text-[11px] text-[#9A8572]">
+                    Once you finish your day, your task list will be locked and you won&apos;t be able to make changes.
                   </span>
                 </>
               )}
@@ -463,6 +543,7 @@ export function TodoList() {
             </span>
           </CardTitle>
         </CardHeader>
+        <fieldset disabled={dayFinished} className="contents">
         <div className="relative">
         <CardContent>
           {tasks.length === 0 ? (
@@ -575,7 +656,7 @@ export function TodoList() {
           )}
         </CardContent>
         <svg viewBox="0 0 1000 600" preserveAspectRatio="none"
-          className={`absolute inset-0 z-10 h-full w-full ${drawingTool === "select" ? "pointer-events-none" : "cursor-crosshair touch-none"}`}
+          className={`absolute inset-0 z-10 h-full w-full ${dayFinished || drawingTool === "select" ? "pointer-events-none" : "cursor-crosshair touch-none"}`}
           onPointerDown={startAnnotation} onPointerMove={moveAnnotation}
           onPointerUp={finishAnnotation} onPointerCancel={finishAnnotation}
           aria-label="Personal drawing layer over task list">
@@ -591,7 +672,13 @@ export function TodoList() {
             {activeStroke && !activeStroke.isEraser && <path d={activeStroke.path} fill="none" stroke={activeStroke.color} strokeWidth={activeStroke.width} strokeOpacity={activeStroke.opacity} strokeLinecap="round" strokeLinejoin="round" />}
           </g>
         </svg>
+        {dayFinished && (
+          <div className="pointer-events-none absolute inset-0 z-20 rounded-b-xl border-2 border-dashed border-[#D9C9B8]/70 bg-[#FFFDF8]/10">
+            <span className="absolute right-3 top-3 rounded-full bg-[#F7EFE5]/95 px-3 py-1 text-xs font-semibold text-[#765D49] shadow-sm">Read-only · Day finalized</span>
+          </div>
+        )}
         </div>
+        </fieldset>
       </Card>
       </div>
     </div>

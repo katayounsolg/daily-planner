@@ -364,9 +364,9 @@ export function TodoList() {
             {bonusCompletedCount >= 1 && (
               <g stroke="#493D34" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                 {/* Bonus reward 1: a small walking cane appears beside the character. */}
-                <path d="M37 249 L37 330 Q37 345 51 345 Q61 345 61 335" fill="none" stroke="#B88A68" strokeWidth="8" />
-                <path d="M37 249 Q37 231 53 231" fill="none" stroke="#B88A68" strokeWidth="8" />
-                <path d="M28 348 L48 348" stroke="#B88A68" strokeWidth="5" />
+                <path d="M47 330 L47 258 C47 243 57 234 70 234 C82 234 89 242 89 253 C89 264 82 270 73 270 C66 270 61 265 61 258" fill="none" stroke="#B88A68" strokeWidth="8" />
+                <path d="M47 330 L47 338" fill="none" stroke="#9D7054" strokeWidth="8" />
+                <path d="M43 338 L51 338" fill="none" stroke="#765D49" strokeWidth="3" strokeLinecap="round" />
               </g>
             )}
             {bonusCompletedCount >= 2 && (

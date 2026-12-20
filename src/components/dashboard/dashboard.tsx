@@ -47,31 +47,81 @@ function StatCard({
 }
 
 function EmptyIllustration({ kind }: { kind: "tasks" | "events" | "goals" }) {
+  const common = "mx-auto block h-[142px] w-full max-w-[250px] sm:h-[154px]";
   if (kind === "tasks") {
     return (
-      <div className="relative mx-auto grid h-24 w-48 place-items-center">
-        <div className="absolute bottom-1 h-10 w-44 rounded-[50%] bg-[#F8E9DB]/70" />
-        <ClipboardList className="relative h-[72px] w-[72px] text-[#C58C69]" strokeWidth={1.35} />
-        <span className="absolute bottom-3 right-10 h-10 w-2 rotate-[28deg] rounded-full border border-[#C58C69] bg-[#F2CBAE]" />
-        <span className="absolute right-7 top-2 text-xl text-[#E8A18D]">✦</span>
-      </div>
+      <svg viewBox="0 0 260 160" className={common} role="img" aria-label="Watercolor-style planner notebook and pencil">
+        <defs>
+          <linearGradient id="paperTask" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#FFFDF5"/><stop offset="1" stopColor="#F4E4D0"/></linearGradient>
+          <linearGradient id="pencilTask" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#F8C58F"/><stop offset="1" stopColor="#D98D57"/></linearGradient>
+          <filter id="softTask"><feGaussianBlur stdDeviation="3"/></filter>
+        </defs>
+        <ellipse cx="130" cy="139" rx="100" ry="12" fill="#EBD9C5" opacity=".48" filter="url(#softTask)"/>
+        <path d="M27 130c-10-12-5-25 7-30 4-17 20-20 30-10 12-10 27-3 27 11 14 8 11 24-2 29Z" fill="#B7C98C" opacity=".72"/>
+        <path d="M44 124c-2-19-10-29-20-38M54 126c5-18 15-27 28-32M41 113c-10-4-17-10-20-18M61 111c9-7 16-10 24-11" fill="none" stroke="#718B54" strokeWidth="2" strokeLinecap="round"/>
+        <path d="M72 45q0-12 11-12t11 12M101 43q0-12 11-12t11 12M130 42q0-12 11-12t11 12M159 43q0-12 11-12t11 12" fill="none" stroke="#B77D54" strokeWidth="4" strokeLinecap="round"/>
+        <path d="M65 47q0-7 7-7h112q8 0 8 8v77q0 8-8 8H73q-8 0-8-8Z" fill="#D6B08D" opacity=".25"/>
+        <path d="M61 42q0-7 8-7h112q8 0 8 8v79q0 8-8 8H69q-8 0-8-8Z" fill="url(#paperTask)" stroke="#B98663" strokeWidth="2.4"/>
+        <path d="M79 65l5 5 9-11M79 88l5 5 9-11M79 111l5 5 9-11" fill="none" stroke="#87A36A" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M104 64h59M104 87h59M104 110h46" stroke="#D8B99D" strokeWidth="3" strokeLinecap="round" opacity=".8"/>
+        <path d="M190 125l28-65q3-7 9-4t3 10l-28 65-13 9Z" fill="url(#pencilTask)" stroke="#A96D49" strokeWidth="1.8"/>
+        <path d="M218 60l5-11q2-5 7-2 5 2 2 8l-5 10Z" fill="#D98C83" stroke="#A96D49" strokeWidth="1.5"/>
+        <path d="M190 125l-1 15 13-9Z" fill="#D7B99A" stroke="#A96D49" strokeWidth="1.4"/>
+        <path d="M224 24l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" fill="#E7A58D" opacity=".8"/>
+        <circle cx="45" cy="47" r="3" fill="#E7B58E" opacity=".65"/>
+      </svg>
     );
   }
   if (kind === "events") {
     return (
-      <div className="relative mx-auto grid h-24 w-48 place-items-center">
-        <div className="absolute bottom-1 h-10 w-44 rounded-[50%] bg-[#E9EEDC]/80" />
-        <CalendarDays className="relative h-[72px] w-[72px] text-[#9A9B69]" strokeWidth={1.35} />
-        <span className="absolute right-8 top-2 text-xl text-[#E8B77A]">✦</span>
-      </div>
+      <svg viewBox="0 0 260 160" className={common} role="img" aria-label="Watercolor-style desk calendar with leaves">
+        <defs>
+          <linearGradient id="calendarPaper" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#FFFDF7"/><stop offset="1" stopColor="#EAF0DC"/></linearGradient>
+          <linearGradient id="calendarSide" x1="0" y1="0" x2="1" y2="0"><stop stopColor="#B6C58E"/><stop offset="1" stopColor="#81975D"/></linearGradient>
+          <filter id="softCalendar"><feGaussianBlur stdDeviation="3"/></filter>
+        </defs>
+        <ellipse cx="130" cy="139" rx="104" ry="12" fill="#DDE5CE" opacity=".7" filter="url(#softCalendar)"/>
+        <path d="M34 128c-10-8-6-21 4-25 2-14 17-18 27-8 11-8 23 0 21 12 10 10 2 22-10 23Z" fill="#AFC58B" opacity=".7"/>
+        <path d="M49 126c0-18-8-31-18-40M52 119c7-15 17-22 29-25M43 108c-9-3-14-8-17-15M62 105c8-6 14-8 22-8" fill="none" stroke="#78945C" strokeWidth="2" strokeLinecap="round"/>
+        <path d="M178 127c7-16 20-25 35-27 12 10 10 22-2 28Z" fill="#B6C98F" opacity=".72"/>
+        <path d="M192 125c4-15 13-25 26-31M200 119c9-5 17-6 25-4" fill="none" stroke="#7D985E" strokeWidth="2" strokeLinecap="round"/>
+        <path d="M86 46l18-9 95 8-19 10Z" fill="#B8C58F" opacity=".45"/>
+        <path d="M179 51l20-8v81l-20 8Z" fill="url(#calendarSide)" stroke="#82975F" strokeWidth="1.8"/>
+        <path d="M65 51q0-7 8-7h105q8 0 8 8v70q0 8-8 8H73q-8 0-8-8Z" fill="url(#calendarPaper)" stroke="#82945F" strokeWidth="2.2"/>
+        <path d="M83 47q0-13 8-13t8 13M119 47q0-13 8-13t8 13M155 47q0-13 8-13t8 13" fill="none" stroke="#899B68" strokeWidth="4" strokeLinecap="round"/>
+        <path d="M66 62h113" stroke="#B6C38D" strokeWidth="2"/>
+        {#each [0,1,2,3] as col}
+          {#each [0,1,2] as row}
+            <rect x={80+col*24} y={72+row*16} width="13" height="11" rx="2" fill={col===2&&row===1 ? "#E9B3A7" : "#E5EBD7"} stroke={col===2&&row===1 ? "#D58E83" : "#B9C69B"} strokeWidth="1.1"/>
+          {/each}
+        {/each}
+        <path d="M139 91c-4-6-12-2-8 4l8 8 8-8c4-6-4-10-8-4Z" fill="#D98F85" opacity=".9"/>
+        <path d="M222 32l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z" fill="#E9B77E" opacity=".75"/>
+      </svg>
     );
   }
   return (
-    <div className="relative mx-auto grid h-24 w-48 place-items-center">
-      <div className="absolute bottom-1 h-10 w-44 rounded-[50%] bg-[#FBEBD6]/80" />
-      <Mountain className="relative h-[76px] w-[110px] text-[#B88967]" strokeWidth={1.25} />
-      <span className="absolute right-10 top-1 text-lg text-[#E7A36F]">⚑</span>
-    </div>
+    <svg viewBox="0 0 260 160" className={common} role="img" aria-label="Watercolor-style mountain peaks with a small flag">
+      <defs>
+        <linearGradient id="mountainFront" x1="0" y1="0" x2="0.8" y2="1"><stop stopColor="#F6E2C8"/><stop offset="1" stopColor="#D7AE83"/></linearGradient>
+        <linearGradient id="mountainBack" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#F8EBD9"/><stop offset="1" stopColor="#D8C1A5"/></linearGradient>
+        <filter id="softMountain"><feGaussianBlur stdDeviation="3"/></filter>
+      </defs>
+      <ellipse cx="130" cy="139" rx="108" ry="12" fill="#F2E0C8" opacity=".75" filter="url(#softMountain)"/>
+      <path d="M23 130c-7-12 0-24 12-25 5-15 21-16 29-6 14-6 24 6 18 18 8 10-1 18-13 17Z" fill="#B5C68B" opacity=".78"/>
+      <path d="M36 129c-1-18-8-27-17-35M46 124c5-16 13-24 25-29M34 111c-7-3-12-8-15-14M55 108c7-5 13-7 20-7" fill="none" stroke="#7C965C" strokeWidth="2" strokeLinecap="round"/>
+      <path d="M185 130c-4-13 5-22 17-22 7-14 22-13 28-2 13 0 17 13 8 22Z" fill="#B6C98D" opacity=".8"/>
+      <path d="M199 127c1-16 9-27 20-35M207 120c8-7 16-9 25-8M194 112c-5-7-7-12-7-18" fill="none" stroke="#7D985E" strokeWidth="2" strokeLinecap="round"/>
+      <path d="M61 128l57-76 40 48 24-31 50 59Z" fill="url(#mountainBack)" stroke="#B88E69" strokeWidth="2" strokeLinejoin="round"/>
+      <path d="M102 128l48-72 54 72Z" fill="url(#mountainFront)" stroke="#B88E69" strokeWidth="2" strokeLinejoin="round"/>
+      <path d="M130 83l20-27 16 22-12-5-7 7-6-7Z" fill="#FFF8EC" opacity=".95"/>
+      <path d="M166 99l-16-16-12 18 13-4 8 8Z" fill="#FFF8EC" opacity=".9"/>
+      <path d="M118 128l24-34 15 34Z" fill="#C99D73" opacity=".55"/>
+      <path d="M154 128l16-30 26 30Z" fill="#E6C7A4" opacity=".72"/>
+      <path d="M151 55V24" stroke="#9D704F" strokeWidth="2.5" strokeLinecap="round"/>
+      <path d="M152 25q20-7 34 3l-13 9q-10-4-21 1Z" fill="#D98777" stroke="#B96F61" strokeWidth="1.4" strokeLinejoin="round"/>
+      <path d="M227 47l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="#E7B47B" opacity=".7"/>
+    </svg>
   );
 }
 

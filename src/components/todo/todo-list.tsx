@@ -305,16 +305,16 @@ export function TodoList() {
         <CardContent className="px-4 pb-5">
           <svg viewBox="0 0 320 370" role="img" aria-label="Minimal geometric portrait of an old man, with sections colored as tasks are completed" className="mx-auto h-auto w-full max-w-[330px]">
             <g stroke="#493D34" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round">
-              <path d="M75 91 L91 39 L130 17 L205 17 L237 48 L251 91 Z" fill={sortedTasks[0]?.completed ? "#EFA4A4" : "#FFFCF6"} />
-              <path d="M48 99 L77 83 L248 83 L276 101 L267 120 L54 120 Z" fill={sortedTasks[1]?.completed ? "#F5C99C" : "#FFFCF6"} />
-              <path d="M82 112 L238 112 L229 202 L207 232 L160 250 L113 232 L91 202 Z" fill={sortedTasks[2]?.completed ? "#F6E5A0" : "#FFFCF6"} />
+              <path d="M75 91 L91 39 L130 17 L205 17 L237 48 L251 91 Z" fill={tasks[0]?.completed ? "#EFA4A4" : "#FFFCF6"} />
+              <path d="M48 99 L77 83 L248 83 L276 101 L267 120 L54 120 Z" fill={tasks[1]?.completed ? "#F5C99C" : "#FFFCF6"} />
+              <path d="M82 112 L238 112 L229 202 L207 232 L160 250 L113 232 L91 202 Z" fill={tasks[2]?.completed ? "#F6E5A0" : "#FFFCF6"} />
               <path d="M82 145 L62 133 L57 166 L88 185 Z" fill="#FFFCF6"/>
               <path d="M238 145 L258 133 L263 166 L232 185 Z" fill="#FFFCF6"/>
-              <path d="M91 145 L145 145 L149 178 L139 190 L96 190 L87 177 Z" fill={sortedTasks[3]?.completed ? "#B8D2ED" : "#FFFCF6"} />
-              <path d="M175 145 L229 145 L233 177 L224 190 L181 190 L171 178 Z" fill={sortedTasks[4]?.completed ? "#D7C2EB" : "#FFFCF6"} />
+              <path d="M91 145 L145 145 L149 178 L139 190 L96 190 L87 177 Z" fill={tasks[3]?.completed ? "#B8D2ED" : "#FFFCF6"} />
+              <path d="M175 145 L229 145 L233 177 L224 190 L181 190 L171 178 Z" fill={tasks[4]?.completed ? "#D7C2EB" : "#FFFCF6"} />
               <path d="M149 163 L171 163 M160 163 L153 194 L166 194 M143 210 Q160 220 177 210" fill="none"/>
-              <path d="M91 197 L111 216 L130 224 L160 239 L190 224 L209 216 L229 197 L224 253 L195 282 L160 300 L125 282 L96 253 Z" fill={sortedTasks[5]?.completed ? "#BBD9BD" : "#FFFCF6"} />
-              <path d="M96 276 L124 292 L160 315 L196 292 L224 276 L258 326 L62 326 Z" fill={sortedTasks[6]?.completed ? "#F5C99C" : "#FFFCF6"} />
+              <path d="M91 197 L111 216 L130 224 L160 239 L190 224 L209 216 L229 197 L224 253 L195 282 L160 300 L125 282 L96 253 Z" fill={tasks[5]?.completed ? "#BBD9BD" : "#FFFCF6"} />
+              <path d="M96 276 L124 292 L160 315 L196 292 L224 276 L258 326 L62 326 Z" fill={tasks[6]?.completed ? "#F5C99C" : "#FFFCF6"} />
               <path d="M124 292 L145 326 L160 315 L175 326 L196 292" fill="none"/>
             </g>
             <g fill="#493D34"><circle cx="115" cy="166" r="3.5"/><circle cx="205" cy="166" r="3.5"/></g>
@@ -326,7 +326,7 @@ export function TodoList() {
           <div className="mt-3 flex flex-wrap justify-center gap-2">
             {["Hat","Brim","Face","Left lens","Right lens","Beard","Shirt"].map((part, index) => (
               <span key={part} className="inline-flex items-center gap-1.5 rounded-full border border-[#E9D9C8] bg-white/70 px-2 py-1 text-[10px] text-[#765D49]">
-                <span className="h-2 w-2 rounded-full" style={{backgroundColor: sortedTasks[index]?.completed ? ["#EFA4A4","#F5C99C","#F6E5A0","#B8D2ED","#D7C2EB","#BBD9BD","#F5C99C"][index] : "#E8DED2"}} />
+                <span className="h-2 w-2 rounded-full" style={{backgroundColor: tasks[index]?.completed ? ["#EFA4A4","#F5C99C","#F6E5A0","#B8D2ED","#D7C2EB","#BBD9BD","#F5C99C"][index] : "#E8DED2"}} />
                 {part}
               </span>
             ))}

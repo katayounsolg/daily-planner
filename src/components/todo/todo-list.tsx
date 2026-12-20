@@ -111,8 +111,13 @@ export function TodoList() {
       status,
       finalizedAt: new Date().toISOString(),
     };
+    let archivesToSave = dailyArchives;
+    try {
+      const storedArchives = window.localStorage.getItem(STORAGE_KEYS.dailyArchives);
+      if (storedArchives) archivesToSave = JSON.parse(storedArchives) as DailyArchive[];
+    } catch {}
     setDailyArchives([
-      ...dailyArchives.filter((item) => item.date !== today),
+      ...archivesToSave.filter((item) => item.date !== today),
       archive,
     ]);
     setFinishOutcome(status);

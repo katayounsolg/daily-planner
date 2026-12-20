@@ -205,31 +205,7 @@ export function TodoList() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      {/* ---------- Daily drawing area (artwork will be added later) ---------- */}
-      <Card className="overflow-hidden rounded-[1.75rem] border-[#E9D9C8] bg-[#FFFCF6] shadow-[0_5px_18px_rgba(115,82,55,0.06)]">
-        <CardContent className="p-5 sm:p-7">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <CardTitle className="text-xl text-[#493326]">Today&apos;s Canvas</CardTitle>
-              <p className="mt-1 text-sm text-[#8B7868]">
-                Complete your tasks and bring today&apos;s drawing to life.
-              </p>
-            </div>
-            <span className="rounded-full border border-[#EADCCB] bg-[#F7EFE5] px-3 py-1.5 text-xs font-medium text-[#947B67]">
-              Artwork coming soon
-            </span>
-          </div>
-          <div className="mt-5 flex min-h-[150px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#DCCAB7] bg-[#FBF6ED] px-5 py-7 text-center">
-            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#F4E5D9] text-[#B77D61]">
-              <Palette className="h-6 w-6" strokeWidth={1.7} />
-            </span>
-            <p className="mt-3 font-medium text-[#654B39]">Your daily illustration will appear here</p>
-            <p className="mt-1 max-w-md text-sm leading-6 text-[#988575]">
-              We&apos;ll add your original coloring artwork here and connect its sections to your tasks.
-            </p>
-          </div>
-        </CardContent>
-      </Card>
+      {/* Daily illustration is displayed beside the task list below. */}
 
       {/* ---------- Add-task card ---------- */}
       <Card className="mx-auto w-full max-w-2xl">
@@ -319,8 +295,47 @@ export function TodoList() {
         </CardContent>
       </Card>
 
+      {/* ---------- Daily drawing + task list ---------- */}
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(260px,0.78fr)_minmax(0,1.22fr)]">
+      <Card className="overflow-hidden rounded-[1.75rem] border-[#E9D9C8] bg-[#FFFCF6] shadow-[0_5px_18px_rgba(115,82,55,0.06)]">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-xl text-[#493326]">Today&apos;s drawing</CardTitle>
+          <p className="text-sm text-[#8B7868]">Complete tasks to color the portrait.</p>
+        </CardHeader>
+        <CardContent className="px-4 pb-5">
+          <svg viewBox="0 0 320 370" role="img" aria-label="Minimal geometric portrait of an old man, with sections colored as tasks are completed" className="mx-auto h-auto w-full max-w-[330px]">
+            <g stroke="#493D34" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round">
+              <path d="M75 91 L91 39 L130 17 L205 17 L237 48 L251 91 Z" fill={sortedTasks[0]?.completed ? "#EFA4A4" : "#FFFCF6"} />
+              <path d="M48 99 L77 83 L248 83 L276 101 L267 120 L54 120 Z" fill={sortedTasks[1]?.completed ? "#F5C99C" : "#FFFCF6"} />
+              <path d="M82 112 L238 112 L229 202 L207 232 L160 250 L113 232 L91 202 Z" fill={sortedTasks[2]?.completed ? "#F6E5A0" : "#FFFCF6"} />
+              <path d="M82 145 L62 133 L57 166 L88 185 Z" fill="#FFFCF6"/>
+              <path d="M238 145 L258 133 L263 166 L232 185 Z" fill="#FFFCF6"/>
+              <path d="M91 145 L145 145 L149 178 L139 190 L96 190 L87 177 Z" fill={sortedTasks[3]?.completed ? "#B8D2ED" : "#FFFCF6"} />
+              <path d="M175 145 L229 145 L233 177 L224 190 L181 190 L171 178 Z" fill={sortedTasks[4]?.completed ? "#D7C2EB" : "#FFFCF6"} />
+              <path d="M149 163 L171 163 M160 163 L153 194 L166 194 M143 210 Q160 220 177 210" fill="none"/>
+              <path d="M91 197 L111 216 L130 224 L160 239 L190 224 L209 216 L229 197 L224 253 L195 282 L160 300 L125 282 L96 253 Z" fill={sortedTasks[5]?.completed ? "#BBD9BD" : "#FFFCF6"} />
+              <path d="M96 276 L124 292 L160 315 L196 292 L224 276 L258 326 L62 326 Z" fill={sortedTasks[6]?.completed ? "#F5C99C" : "#FFFCF6"} />
+              <path d="M124 292 L145 326 L160 315 L175 326 L196 292" fill="none"/>
+            </g>
+            <g fill="#493D34"><circle cx="115" cy="166" r="3.5"/><circle cx="205" cy="166" r="3.5"/></g>
+          </svg>
+          <div className="mt-3 rounded-xl bg-[#F7EFE5] px-3 py-2 text-center">
+            <p className="text-sm font-medium text-[#765D49]">{Math.min(completedCount, 7)} of 7 sections colored</p>
+            <p className="mt-0.5 text-xs text-[#9A8572]">Your completed tasks bring the portrait to life.</p>
+          </div>
+          <div className="mt-3 flex flex-wrap justify-center gap-2">
+            {["Hat","Brim","Face","Left lens","Right lens","Beard","Shirt"].map((part, index) => (
+              <span key={part} className="inline-flex items-center gap-1.5 rounded-full border border-[#E9D9C8] bg-white/70 px-2 py-1 text-[10px] text-[#765D49]">
+                <span className="h-2 w-2 rounded-full" style={{backgroundColor: sortedTasks[index]?.completed ? ["#EFA4A4","#F5C99C","#F6E5A0","#B8D2ED","#D7C2EB","#BBD9BD","#F5C99C"][index] : "#E8DED2"}} />
+                {part}
+              </span>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
       {/* ---------- Task list card ---------- */}
-      <Card className="mx-auto w-full max-w-2xl">
+      <Card className="w-full">
         <CardHeader>
           <CardTitle className="flex items-center justify-between">
             <span>Your tasks</span>
@@ -432,6 +447,7 @@ export function TodoList() {
         </svg>
         </div>
       </Card>
+      </div>
     </div>
   );
 }

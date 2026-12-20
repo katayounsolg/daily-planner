@@ -14,6 +14,7 @@ import {
 import {
   type Task,
   type FocusSession,
+  type DailyArchive,
   STORAGE_KEYS,
   lastNDays,
   toDateKey,
@@ -36,6 +37,10 @@ export function WeeklyProgress() {
     STORAGE_KEYS.focus,
     [],
   );
+  const { value: dailyArchives } = useLocalStorage<DailyArchive[]>(
+    STORAGE_KEYS.dailyArchives,
+    [],
+  );
 
   // The last 7 days as "YYYY-MM-DD" strings (oldest first).
   const days = lastNDays(7);
@@ -48,9 +53,12 @@ export function WeeklyProgress() {
     });
 
     // Tasks whose completion date matches this day.
-    const completed = tasks.filter(
-      (t) => t.completedAt && toDateKey(new Date(t.completedAt)) === day,
-    ).length;
+    const archivedDay = dailyArchives.find((archive) => archive.date === day);
+    const completed = archivedDay
+      ? archivedDay.completedCount
+      : tasks.filter(
+          (t) => t.completedAt && toDateKey(new Date(t.completedAt)) === day,
+        ).length;
 
     // Focus minutes recorded on this day.
     const minutes = focusSessions

@@ -144,7 +144,7 @@ export function TodoList() {
       </Card>
 
       {/* ---------- Add-task card ---------- */}
-      <Card>
+      <Card className="mx-auto w-full max-w-2xl">
         <CardHeader>
           <CardTitle>Add a task</CardTitle>
         </CardHeader>
@@ -179,7 +179,7 @@ export function TodoList() {
       </Card>
 
       {/* ---------- Task list card ---------- */}
-      <Card>
+      <Card className="mx-auto w-full max-w-2xl">
         <CardHeader>
           <CardTitle className="flex items-center justify-between">
             <span>Your tasks</span>

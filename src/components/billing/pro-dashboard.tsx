@@ -7,10 +7,11 @@ import { useAccount } from "@/components/auth/auth-gate";
 import { Button } from "@/components/ui/button";
 import { PRO_PRICE_TOMAN, formatToman, type PaymentStatus } from "@/lib/billing/plan";
 import { useBilling } from "./use-billing";
+import { premiumDrawingIds, drawings, CharacterDrawing } from "@/components/drawings/character-drawing";
 
 const panel = "rounded-[1.65rem] border border-[#E9D9C8] bg-[#FFFCF6] text-[#493326] shadow-[0_5px_18px_rgba(115,82,55,0.06)]";
 const free = ["Daily planner and seven drawings", "Task rewards and drawing gallery", "Calendar, goals and notes", "Pomodoro and 7 / 30-day statistics", "Cloud account and saved progress"];
-const premium = ["Everything in Free", "90-day statistics and extended history", "Download statistics as CSV", "Printable reports — save as PDF"];
+const premium = ["Everything in Free", "Three exclusive colorable characters (10 total)", "Daily planner PDF with your own drawing", "Export past days from your drawing gallery", "90-day statistics and extended history", "Download statistics as CSV and printable reports"];
 const label: Record<PaymentStatus, string> = { initiated: "Started", pending: "Awaiting verification", paid: "Verified", cancelled: "Cancelled", failed: "Failed" };
 const tone: Record<PaymentStatus, string> = { initiated: "bg-[#F4EDE2] text-[#806F5F]", pending: "bg-[#F7EDCF] text-[#82672D]", paid: "bg-[#DFECDD] text-[#46664A]", cancelled: "bg-[#F4EDE2] text-[#806F5F]", failed: "bg-[#F7E2DB] text-[#965F53]" };
 const formatDate = (date: string) => new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
@@ -88,6 +89,19 @@ export function ProDashboard() {
           </div>
         </section>
       </div>
+      <section className={`${panel} p-5 sm:p-6`}>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="flex items-center gap-2 text-lg font-semibold"><Crown className="h-5 w-5 text-[#A77D35]"/> Pro drawing collection</h2>
+          {active && <Link href="/todo" className="inline-flex items-center gap-1.5 rounded-full bg-[#E4EBDD] px-4 py-2 text-sm font-medium text-[#526448]">Choose a drawing <ArrowRight className="h-4 w-4"/></Link>}
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {premiumDrawingIds.map((id) => <div key={id} className="rounded-2xl border border-[#E6D8B5] bg-[#FFF9E9] p-3 text-center">
+            <div className="mx-auto max-w-[190px]"><CharacterDrawing drawingId={id} isColored={() => true} bonusCount={3} sad={false}/></div>
+            <p className="mt-1 text-sm font-medium text-[#765D49]">{drawings[id].title}</p>
+          </div>)}
+        </div>
+        <p className="mt-3 text-xs text-[#8B7868]">All seven original drawings remain free. Your saved drawings remain in your gallery when Pro expires.</p>
+      </section>
       <section className={`${panel} p-5 sm:p-6`}>
         <h2 className="flex items-center gap-2 text-lg font-semibold"><ReceiptText className="h-5 w-5 text-[#B58B77]"/> Test payment history</h2>
         {!user ? <p className="mt-4 text-sm text-[#8B7868]">Sign in to see payments for your own account.</p> : loading && !data ? <p className="mt-4 text-sm text-[#8B7868]">Loading your transactions…</p> : data?.payments.length ? (

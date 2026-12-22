@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
-import { ArrowRight, CalendarDays, CheckCircle2, Cloud, Crown, Image as ImageIcon, LogOut, Mail, Palette, Pencil, Sparkles, UserRound, X } from "lucide-react";
+import { ArrowRight, CalendarDays, CheckCircle2, Cloud, Crown, Image as ImageIcon, LockKeyhole, LogOut, Mail, Palette, Pencil, Printer, Sparkles, UserRound, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAccount } from "@/components/auth/auth-gate";
 import { useBilling } from "@/components/billing/use-billing";
+import { printDailyPlan } from "@/components/reports/daily-plan-report";
+import { toast } from "sonner";
 import { CharacterDrawing, drawingProgress, drawings } from "@/components/drawings/character-drawing";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { STORAGE_KEYS, todayKey } from "@/lib/app-data";
@@ -72,7 +74,13 @@ function GalleryCard({ entry, today, onOpen }: { entry: GalleryEntry; today: str
   );
 }
 
-function DrawingDetail({ entry, today, onClose }: { entry: GalleryEntry; today: string; onClose: () => void }) {
+function DrawingDetail({ entry, today, proActive, onClose }: { entry: GalleryEntry; today: string; proActive: boolean; onClose: () => void }) {
+  const artRef = useRef<HTMLDivElement>(null);
+  function exportDay() {
+    if (!proActive) return;
+    const ok = printDailyPlan({ date: entry.date, drawingTitle: drawings[entry.drawingId].title, tasks: entry.tasks, taskSections: entry.taskSections, sectionLabels: Object.fromEntries(drawings[entry.drawingId].sections.map((s) => [s.id,s.label])), status: entry.status, coloredCount: entry.coloredCount, bonusCount: entry.bonusCount }, artRef.current?.querySelector("svg") ?? null);
+    if (!ok) toast.error("Allow pop-ups to save this day as PDF.");
+  }
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const element = dialog.current;
@@ -91,7 +99,7 @@ function DrawingDetail({ entry, today, onClose }: { entry: GalleryEntry; today: 
         </header>
         <div className="grid items-start gap-5 sm:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
           <div className="rounded-2xl bg-[#F7EFE5]/70 p-4">
-            <Art entry={entry}/>
+            <div ref={artRef}><Art entry={entry}/></div>
             <ColorProgress entry={entry}/>
             <span className={`mt-3 inline-flex rounded-full px-3 py-1 text-xs font-medium ${statusStyle[entry.status]}`}>{statusText[entry.status]}</span>
             {entry.bonusCount > 0 && <p className="mt-2 text-xs text-[#765D49]">{Math.min(3, entry.bonusCount)} of 3 bonus details unlocked</p>}
@@ -106,6 +114,9 @@ function DrawingDetail({ entry, today, onClose }: { entry: GalleryEntry; today: 
                 </li>)}
               </ul>
             }
+            <div className="mt-4">
+              {proActive ? <Button type="button" variant="outline" className="rounded-full border-[#D6C28B] bg-[#FFF9E9] text-[#765D49]" onClick={exportDay}><Printer className="h-4 w-4"/> Export day as PDF</Button> : <Link href="/pro" onClick={onClose} className="inline-flex items-center gap-1.5 rounded-full bg-[#F7EDCF] px-3 py-1.5 text-xs font-medium text-[#82672D]"><LockKeyhole className="h-3.5 w-3.5"/> PDF · Pro</Link>}
+            </div>
             {entry.status === "draft" && entry.date === today && <Link href="/todo" onClick={onClose} className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#E4EBDD] px-4 py-2 text-sm font-medium text-[#526448] hover:bg-[#DCE5D3]">Continue today's drawing <ArrowRight className="h-4 w-4"/></Link>}
           </section>
         </div>
@@ -216,7 +227,7 @@ export function AccountDashboard() {
           {!entries.length && <Link href="/todo" className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#D99A8F] px-4 py-2 text-sm font-medium text-white hover:bg-[#C98579]">Choose a drawing <ArrowRight className="h-4 w-4"/></Link>}
         </div>}
       </section>
-      {selected && <DrawingDetail key={selected.date} entry={selected} today={today} onClose={() => setSelectedDate(null)}/>}
+      {selected && <DrawingDetail key={selected.date} entry={selected} today={today} proActive={proActive} onClose={() => setSelectedDate(null)}/>}
     </div>
   );
 }

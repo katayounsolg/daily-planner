@@ -3,8 +3,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useBilling } from "@/components/billing/use-billing";
+import { printDailyPlan } from "@/components/reports/daily-plan-report";
 import { createPortal } from "react-dom";
-import { Pencil, Trash2, Check, X, Plus, Palette, Highlighter, Eraser, MousePointer2, Undo2, Redo2 } from "lucide-react";
+import { Pencil, Trash2, Check, X, Plus, Palette, Highlighter, Eraser, MousePointer2, Undo2, Redo2, Crown, LockKeyhole, Printer } from "lucide-react";
 import { toast } from "sonner";
 import {
   type Task,
@@ -13,7 +16,7 @@ import {
   newId,
   todayKey,
 } from "@/lib/app-data";
-import { availableDrawings, drawings, CharacterDrawing, isDrawingId, drawingProgress, type DrawingId, type IllustrationArchive } from "@/components/drawings/character-drawing";
+import { freeDrawingIds, premiumDrawingIds, isPremiumDrawing, drawings, CharacterDrawing, isDrawingId, drawingProgress, type DrawingId, type IllustrationArchive } from "@/components/drawings/character-drawing";
 import { useDailyTasks, useLocalStorage } from "@/hooks/use-local-storage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,11 +49,13 @@ type AnnotationStroke = {
 function DrawingPicker({
   current,
   hasLinkedTasks,
+  proActive,
   onChoose,
   onCancel,
 }: {
   current: DrawingId | null;
   hasLinkedTasks: boolean;
+  proActive: boolean;
   onChoose: (id: DrawingId) => void;
   onCancel: () => void;
 }) {
@@ -72,31 +77,27 @@ function DrawingPicker({
         </p>
       </CardHeader>
       <CardContent className="px-4 pb-5 sm:px-5">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {availableDrawings.map((id) => {
-            const selected = current === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={selected}
-                aria-label={`Choose ${drawings[id].title}`}
-                onClick={() => onChoose(id)}
-                className={`relative flex min-w-0 flex-col items-center justify-end rounded-2xl border p-2 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#849E80] sm:p-3 ${selected ? "border-[#91AC88] bg-[#EFF3E8] ring-1 ring-[#91AC88]" : "border-[#E9D9C8] bg-[#F7EFE5]/50 hover:border-[#B5A08C] hover:bg-[#F6EADB]"}`}
-              >
-                {selected && (
-                  <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-[#DCE9D8] px-2 py-1 text-[10px] font-medium text-[#486646]">
-                    <Check className="h-3 w-3" aria-hidden="true" /> Selected
-                  </span>
-                )}
-                <span className="mx-auto block w-full max-w-[170px] pt-5">
-                  <CharacterDrawing drawingId={id} isColored={() => true} bonusCount={3} sad={false} />
-                </span>
-                <span className="mt-1 text-xs font-medium text-[#765D49] sm:text-sm">{drawings[id].title}</span>
-              </button>
-            );
-          })}
-        </div>
+        {([ { title: "Free collection", ids: freeDrawingIds, premium: false }, { title: "Pro collection", ids: premiumDrawingIds, premium: true } ] as const).map((collection) => (
+          <section key={collection.title} className={collection.premium ? "mt-6 border-t border-[#E9D9C8] pt-5" : ""}>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="flex items-center gap-2 text-base font-semibold text-[#765D49]">{collection.premium && <Crown className="h-4 w-4 text-[#A77D35]"/>}{collection.title}</h3>
+              {collection.premium && !proActive && <Link href="/pro" className="rounded-full bg-[#F7EDCF] px-3 py-1.5 text-xs font-medium text-[#82672D] hover:bg-[#F4E4B3]">Unlock Pro drawings</Link>}
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {collection.ids.map((id) => {
+                const selected = current === id;
+                const locked = collection.premium && !proActive && !selected;
+                const className = `relative flex min-w-0 flex-col items-center justify-end rounded-2xl border p-2 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#849E80] sm:p-3 ${selected ? "border-[#91AC88] bg-[#EFF3E8] ring-1 ring-[#91AC88]" : collection.premium ? "border-[#D6C28B] bg-[#FFF9E9] hover:bg-[#F7EDCF]" : "border-[#E9D9C8] bg-[#F7EFE5]/50 hover:border-[#B5A08C] hover:bg-[#F6EADB]"}`;
+                const content = <>
+                  {selected ? <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-[#DCE9D8] px-2 py-1 text-[10px] font-medium text-[#486646]"><Check className="h-3 w-3" aria-hidden="true"/> Selected</span> : locked ? <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-[#F5E5B8] px-2 py-1 text-[10px] font-medium text-[#82672D]"><LockKeyhole className="h-3 w-3"/> Pro</span> : collection.premium ? <span className="absolute right-2 top-2 rounded-full bg-[#F5E5B8] px-2 py-1 text-[10px] font-medium text-[#82672D]">Pro</span> : null}
+                  <span className="mx-auto block w-full max-w-[170px] pt-5"><CharacterDrawing drawingId={id} isColored={() => true} bonusCount={3} sad={false}/></span>
+                  <span className="mt-1 text-xs font-medium text-[#765D49] sm:text-sm">{drawings[id].title}</span>
+                </>;
+                return locked ? <Link key={id} href="/pro" aria-label={`Unlock ${drawings[id].title} with Pro`} className={className}>{content}</Link> : <button key={id} type="button" aria-pressed={selected} aria-label={`Choose ${drawings[id].title}`} onClick={() => onChoose(id)} className={className}>{content}</button>;
+              })}
+            </div>
+          </section>
+        ))}
       </CardContent>
     </Card>
   );
@@ -122,6 +123,8 @@ export function TodoList() {
 }
 
 function DailyTodoList({ today }: { today: string }) {
+  const { active: proActive } = useBilling();
+  const portraitRef = useRef<HTMLDivElement>(null);
   // The saved list of tasks (persists in localStorage).
   const { value: tasks, setValue: setTasks, loaded: tasksLoaded } = useDailyTasks(today);
   const { value: dailyArchives, setValue: setDailyArchives, loaded: archivesLoaded } = useLocalStorage<IllustrationArchive[]>(
@@ -166,8 +169,8 @@ function DailyTodoList({ today }: { today: string }) {
   }
 
   function chooseDrawing(id: DrawingId) {
-    if (dayFinished) return;
-    // Slot IDs are shared across all seven illustrations; keep the existing
+    if (dayFinished || (isPremiumDrawing(id) && !proActive && id !== chosenDrawingId)) return;
+    // Slot IDs are shared across all illustrations; keep the existing
     // links, completed tasks, reward count, and annotation layer unchanged.
     setSelectedDrawing(id);
     setShowDrawingPicker(false);
@@ -404,6 +407,18 @@ function DailyTodoList({ today }: { today: string }) {
   const isColored = (id: string) => (dayFinished && (finishOutcome === "complete" || (finishOutcome === null && allTasksCompleted))) || tasks.some((task) => taskSections[task.id] === id && task.completed);
   const portrait = <CharacterDrawing drawingId={drawingId} isColored={isColored} bonusCount={bonusCompletedCount} sad={dayFinished && finishOutcome === "incomplete"} />;
 
+  function exportDay() {
+    if (!proActive) return;
+    const sections = Object.fromEntries(drawingSections.map((section) => [section.id, section.label]));
+    const outcome = dayFinished ? (finishOutcome ?? (allTasksCompleted ? "complete" : "incomplete")) : "draft";
+    const ok = printDailyPlan({
+      date: today, drawingTitle: drawings[drawingId].title, tasks: sortedTasks,
+      taskSections, sectionLabels: sections, status: outcome,
+      coloredCount: outcome === "complete" ? 7 : coloredSectionsCount, bonusCount: bonusCompletedCount,
+    }, portraitRef.current?.querySelector("svg") ?? null);
+    if (!ok) toast.error("Allow pop-ups to save your daily planner as PDF.");
+  }
+
   // Wait for the saved selection and finalization state before opening the
   // picker, so refreshes never replace a completed day's archived picture.
   if (!drawingChoiceReady || !tasksLoaded || !archivesLoaded || !sectionsReady || !dayFinishReady) {
@@ -415,6 +430,7 @@ function DailyTodoList({ today }: { today: string }) {
       <div ref={plannerTop} tabIndex={-1} className="mx-auto w-full max-w-4xl scroll-mt-6 focus:outline-none">
         <DrawingPicker
           current={chosenDrawingId}
+          proActive={proActive}
           hasLinkedTasks={tasks.some((task) => !!taskSections[task.id])}
           onChoose={chooseDrawing}
           onCancel={closeDrawingPicker}
@@ -426,6 +442,10 @@ function DailyTodoList({ today }: { today: string }) {
   return (
     <div ref={plannerTop} tabIndex={-1} className="mx-auto flex w-full max-w-4xl scroll-mt-6 flex-col gap-6 focus:outline-none">
       {/* Daily illustration is displayed beside the task list below. */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E9D9C8] bg-[#FFFCF6] px-4 py-3 text-sm text-[#765D49]">
+        <span className="flex items-center gap-2 font-medium"><Crown className="h-4 w-4 text-[#A77D35]"/> Save your daily plan & drawing</span>
+        {proActive ? <Button type="button" variant="outline" className="rounded-full border-[#D6C28B] bg-[#FFF9E9] text-[#765D49]" onClick={exportDay}><Printer className="h-4 w-4"/> Export PDF</Button> : <Link href="/pro" className="flex items-center gap-1.5 rounded-full bg-[#F7EDCF] px-3 py-1.5 text-xs font-medium text-[#82672D]"><LockKeyhole className="h-3.5 w-3.5"/> PDF · Pro</Link>}
+      </div>
 
       {/* ---------- Add-task card ---------- */}
       <fieldset disabled={dayFinished} className="contents">
@@ -532,7 +552,7 @@ function DailyTodoList({ today }: { today: string }) {
           )}
         </CardHeader>
         <CardContent className="px-4 pb-5">
-          {portrait}
+          <div ref={portraitRef}>{portrait}</div>
           <div className="mt-3 rounded-xl bg-[#F7EFE5] px-3 py-2 text-center">
             <p className="text-sm font-medium text-[#765D49]">{dayFinished && (finishOutcome === "complete" || (finishOutcome === null && allTasksCompleted)) ? "7" : coloredSectionsCount} of 7 sections colored</p>
             <p className="mt-0.5 text-xs text-[#9A8572]">Your completed tasks bring the portrait to life.</p>

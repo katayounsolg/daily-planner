@@ -1,6 +1,8 @@
 "use client";
 
 import type { DailyArchive, Task } from "@/lib/app-data";
+import { premiumDrawingIds, premiumDrawings } from "./premium-drawings";
+export { isPremiumDrawing, premiumDrawingIds } from "./premium-drawings";
 
 const oldManSections = [
   { id: "hat", label: "Hat", color: "#EFA4A4" },
@@ -480,7 +482,8 @@ function OldManDrawing({ isColored, bonusCount, sad }: DrawingProps) {
   );
 }
 
-export const availableDrawings = ["old-man", "painter", "cat", "garden", "traveler", "musician", "fox"] as const;
+export const freeDrawingIds = ["old-man", "painter", "cat", "garden", "traveler", "musician", "fox"] as const;
+export const availableDrawings = [...freeDrawingIds, ...premiumDrawingIds] as const;
 export type DrawingId = typeof availableDrawings[number];
 export const drawings = {
   "old-man": { title: "The old gentleman", sections: oldManSections, Component: OldManDrawing },
@@ -490,6 +493,7 @@ export const drawings = {
   traveler: { title: "The traveler", sections: travelerSections, Component: TravelerDrawing },
   musician: { title: "The musician", sections: musicianSections, Component: MusicianDrawing },
   fox: { title: "The fox barista", sections: foxSections, Component: FoxDrawing },
+  ...premiumDrawings,
 };
 
 export function CharacterDrawing({ drawingId, ...props }: DrawingProps & { drawingId: DrawingId }) {

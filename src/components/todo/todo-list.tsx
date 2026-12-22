@@ -43,7 +43,7 @@ type AnnotationStroke = {
   opacity: number;
   isEraser?: boolean;
 };
-const drawingSections = [
+const oldManSections = [
   { id: "hat", label: "Hat", color: "#EFA4A4" },
   { id: "brim", label: "Hat brim", color: "#F5C99C" },
   { id: "face", label: "Face", color: "#F6E5A0" },
@@ -54,6 +54,100 @@ const drawingSections = [
 ];
 
 
+// Stable slot IDs keep today's existing task links intact when the illustration changes.
+// The labels and colors are specific to the character.
+const painterSections = [
+  { id: "hat", label: "Beret", color: "#F8D38F" },
+  { id: "brim", label: "Hair", color: "#BD9CCB" },
+  { id: "face", label: "Face & skin", color: "#F6C8AC" },
+  { id: "left-lens", label: "Earrings", color: "#EFA4B4" },
+  { id: "right-lens", label: "Apron straps", color: "#B5C9AA" },
+  { id: "beard", label: "Apron", color: "#C1A7A0" },
+  { id: "shirt", label: "Shirt", color: "#F9DEA3" },
+];
+
+type DrawingId = "old-man" | "painter";
+// Older archives predate daily character selection and represent the old man.
+type IllustrationArchive = DailyArchive & { drawingId?: DrawingId };
+
+function PainterDrawing({
+  isColored,
+  bonusCount,
+  sad,
+}: {
+  isColored: (id: string) => boolean;
+  bonusCount: number;
+  sad: boolean;
+}) {
+  const color = (id: string) => isColored(id)
+    ? painterSections.find((section) => section.id === id)?.color ?? "#FFFCF6"
+    : "#FFFCF6";
+  return (
+    <svg viewBox="0 0 320 370" role="img" aria-label="Painter girl with seven coloring sections" className="mx-auto h-auto w-full max-w-[330px]">
+      <g stroke="#58483D" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round">
+        {/* Hair: side bun and back of the head. */}
+        <path d="M104 150 C68 143 48 170 51 193 C54 222 83 239 110 222 C129 210 135 180 119 161 Z" fill={color("brim")}/>
+        <path d="M94 108 C92 58 144 40 188 56 C224 68 244 99 237 147 L222 187 L110 185 Z" fill={color("brim")}/>
+        {/* Skin includes the neck, both ears and the face. */}
+        <path d="M137 194 L137 225 Q155 241 175 225 L175 194 Z" fill={color("face")}/>
+        <path d="M98 131 C82 126 78 148 89 161 Q94 167 105 166 Z M224 130 C240 125 244 147 233 158 Q229 163 220 164 Z" fill={color("face")}/>
+        <path d="M99 111 Q146 111 194 80 Q227 98 227 139 C226 176 195 207 161 208 C127 208 97 181 95 147 Q94 127 99 111 Z" fill={color("face")}/>
+        {/* Shirt and sleeves. */}
+        <path d="M137 222 Q103 226 82 247 L53 328 L260 328 L231 247 Q210 228 175 222 Q157 240 137 222 Z" fill={color("shirt")}/>
+        <path d="M82 247 Q91 263 110 269 M231 247 Q222 263 204 269" fill="none" strokeWidth="2.5"/>
+        {/* Two straps share one coloring section. */}
+        <path d="M110 233 L124 228 L124 276 L110 276 Z M189 228 L203 233 L203 276 L189 276 Z" fill={color("right-lens")}/>
+        {/* Apron with a softly rounded pocket. */}
+        <path d="M103 270 L210 270 L216 328 L97 328 Z" fill={color("beard")}/>
+        <path d="M139 292 L175 292 L175 303 Q175 316 157 316 Q139 316 139 303 Z" fill={color("beard")} strokeWidth="2.3"/>
+        {/* Front hair has the same fill as the bun. */}
+        <path d="M96 127 Q82 78 118 60 Q156 40 190 57 Q237 70 237 132 C211 124 197 111 183 88 C167 110 134 128 96 127 Z" fill={color("brim")}/>
+        <path d="M110 113 Q143 108 164 86 M204 100 Q218 117 230 122" fill="none" strokeWidth="1.8" opacity=".45"/>
+        {/* Tilted painter's beret. */}
+        <path d="M115 58 L107 43" fill="none" strokeWidth="4"/>
+        <path d="M66 118 C55 107 68 84 90 66 C116 43 153 25 184 25 C206 25 216 33 213 47 C208 67 180 87 150 104 C121 121 82 135 66 118 Z" fill={color("hat")}/>
+        <path d="M78 115 C103 119 147 92 167 78" fill="none" strokeWidth="2" opacity=".36"/>
+        {/* Both earrings color together. */}
+        <circle cx="96" cy="166" r="7" fill={color("left-lens")}/>
+        <circle cx="229" cy="163" r="5.5" fill={color("left-lens")}/>
+        {/* Expression remains visible even before any task is linked. */}
+        <path d={sad ? "M116 146 Q124 140 132 146 M188 146 Q196 140 204 146" : "M116 141 Q124 151 132 141 M188 141 Q196 151 204 141"} fill="none" strokeWidth="3"/>
+        <path d={sad ? "M150 175 Q160 165 170 175" : "M151 170 Q160 179 169 170"} fill="none" strokeWidth="3"/>
+        {isColored("face") && <g fill="#E9A5A0" stroke="none" opacity=".66"><ellipse cx="111" cy="158" rx="7" ry="3.5"/><ellipse cx="209" cy="158" rx="7" ry="3.5"/></g>}
+      </g>
+      {sad && <path className="motion-safe:animate-pulse" d="M205 147 Q195 162 205 166 Q215 162 205 147" fill="#8DBBE1"/>}
+      {/* Reward 1: paintbrush. */}
+      {bonusCount >= 1 && (
+        <g stroke="#58483D" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M27 273 L46 223 L52 226 L35 276 Q31 281 27 273 Z" fill="#B5C9AA"/>
+          <path d="M46 223 L50 213 L58 216 L52 226 Z" fill="#B8C7D6"/>
+          <path d="M50 213 C43 202 55 194 61 187 C62 200 68 207 58 216 Z" fill="#F4C698"/>
+        </g>
+      )}
+      {/* Reward 2: a palette with pastel paints. */}
+      {bonusCount >= 2 && (
+        <g stroke="#58483D" strokeWidth="2.8" strokeLinejoin="round">
+          <path d="M14 302 C14 288 28 279 44 280 C64 280 78 292 76 307 Q75 316 64 315 Q57 313 57 320 C57 332 33 337 21 326 Q14 319 14 302 Z" fill="#F5D6A1"/>
+          <circle cx="28" cy="298" r="4.5" fill="#EFA4B4" stroke="none"/>
+          <circle cx="40" cy="290" r="4.5" fill="#B5C9AA" stroke="none"/>
+          <circle cx="54" cy="292" r="4.5" fill="#BD9CCB" stroke="none"/>
+          <circle cx="64" cy="302" r="4.5" fill="#B8D2ED" stroke="none"/>
+          <ellipse cx="33" cy="319" rx="5.5" ry="4.5" fill="#FFFCF6"/>
+        </g>
+      )}
+      {/* Reward 3: a little painted canvas on an easel. */}
+      {bonusCount >= 3 && (
+        <g stroke="#58483D" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M281 233 L281 220 L286 220 L286 233 M266 305 L261 332 L267 332 L274 305 M292 305 L299 332 L305 332 L299 305" fill="#D8B18F"/>
+          <rect x="255" y="232" width="54" height="71" rx="3" fill="#FAE3B8"/>
+          <path d="M260 294 L260 283 L275 267 L286 282 L295 272 L304 282 L304 298 L260 298 Z" fill="#B5C9AA" stroke="none"/>
+          <circle cx="292" cy="248" r="7" fill="#EFA4B4" stroke="none"/>
+          <rect x="251" y="301" width="62" height="6" rx="2" fill="#D8B18F"/>
+        </g>
+      )}
+    </svg>
+  );
+}
 
 export function TodoList() {
   // The saved list of tasks (persists in localStorage).
@@ -61,7 +155,7 @@ export function TodoList() {
     STORAGE_KEYS.tasks,
     [],
   );
-  const { value: dailyArchives, setValue: setDailyArchives } = useLocalStorage<DailyArchive[]>(
+  const { value: dailyArchives, setValue: setDailyArchives } = useLocalStorage<IllustrationArchive[]>(
     STORAGE_KEYS.dailyArchives,
     [],
   );
@@ -75,7 +169,7 @@ export function TodoList() {
   const [editText, setEditText] = useState("");
   const [taskSections, setTaskSections] = useState<Record<string, string>>({});
   const [sectionsReady, setSectionsReady] = useState(false);
-  const sectionStorageKey = `daily-planner-task-sections-${new Date().toISOString().slice(0, 10)}`;
+  const sectionStorageKey = `daily-planner-task-sections-${todayKey()}`;
   const [dayFinished, setDayFinished] = useState(false);
   const [dayFinishReady, setDayFinishReady] = useState(false);
   const [showFinishReview, setShowFinishReview] = useState(false);
@@ -83,6 +177,13 @@ export function TodoList() {
   const [finishOutcome, setFinishOutcome] = useState<"complete" | "incomplete" | null>(null);
   const today = todayKey();
   const dayFinishStorageKey = `daily-planner-day-finished-${today}`;
+  const savedDrawingId = dailyArchives.find((archive) => archive.date === today)?.drawingId;
+  // The initial server/client render stays identical; select by the browser's
+  // local weekday after loading saved drawing sections.
+  const drawingId: DrawingId = !sectionsReady ? "old-man" : dayFinished
+    ? (savedDrawingId ?? "old-man")
+    : new Date(`${today}T12:00:00`).getDay() === 2 ? "painter" : "old-man";
+  const drawingSections = drawingId === "painter" ? painterSections : oldManSections;
 
   useEffect(() => {
     try {
@@ -104,8 +205,9 @@ export function TodoList() {
   }, [dailyArchives, today]);
 
   function finalizeDay(status: "complete" | "incomplete") {
-    const archive: DailyArchive = {
+    const archive: IllustrationArchive = {
       date: today,
+      drawingId,
       tasks: tasks.map((task) => ({ ...task })),
       taskSections: { ...taskSections },
       completedCount,
@@ -116,7 +218,7 @@ export function TodoList() {
     let archivesToSave = dailyArchives;
     try {
       const storedArchives = window.localStorage.getItem(STORAGE_KEYS.dailyArchives);
-      if (storedArchives) archivesToSave = JSON.parse(storedArchives) as DailyArchive[];
+      if (storedArchives) archivesToSave = JSON.parse(storedArchives) as IllustrationArchive[];
     } catch {}
     setDailyArchives([
       ...archivesToSave.filter((item) => item.date !== today),
@@ -368,7 +470,10 @@ export function TodoList() {
     return b.createdAt.localeCompare(a.createdAt);
   });
 
-  const portrait = (
+  const isColored = (id: string) => (dayFinished && (finishOutcome === "complete" || (finishOutcome === null && allTasksCompleted))) || tasks.some((task) => taskSections[task.id] === id && task.completed);
+  const portrait = drawingId === "painter" ? (
+    <PainterDrawing isColored={isColored} bonusCount={bonusCompletedCount} sad={dayFinished && finishOutcome === "incomplete"} />
+  ) : (
     <svg viewBox="0 0 320 370" role="img" aria-label="Minimal geometric portrait of an old man, with sections colored as tasks are completed" className="mx-auto h-auto w-full max-w-[330px]">
             <g stroke="#493D34" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round">
               <path d="M75 91 L91 39 L130 17 L205 17 L237 48 L251 91 Z" fill={(dayFinished && (finishOutcome === "complete" || (finishOutcome === null && allTasksCompleted))) || tasks.some((task) => taskSections[task.id] === "hat" && task.completed) ? "#EFA4A4" : "#FFFCF6"} />
@@ -515,7 +620,7 @@ export function TodoList() {
       <Card className="overflow-hidden rounded-[1.75rem] border-[#E9D9C8] bg-[#FFFCF6] shadow-[0_5px_18px_rgba(115,82,55,0.06)]">
         <CardHeader className="pb-2">
           <CardTitle className="text-xl text-[#493326]">Today&apos;s drawing</CardTitle>
-          <p className="text-sm text-[#8B7868]">Complete tasks to color the portrait.</p>
+          <p className="text-sm text-[#8B7868]">{drawingId === "painter" ? "The little painter · Complete tasks to add color." : "Complete tasks to color the portrait."}</p>
         </CardHeader>
         <CardContent className="px-4 pb-5">
           {portrait}

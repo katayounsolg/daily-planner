@@ -4,10 +4,9 @@ import Link from "next/link";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { createClient, type Session, type SupabaseClient, type User } from "@supabase/supabase-js";
-import { CalendarCheck, Cloud, LogOut, UserRound } from "lucide-react";
+import { ArrowRight, CalendarCheck, Cloud, Eye, EyeOff, LogOut, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { STORAGE_KEYS } from "@/lib/app-data";
 import { CloudPlannerStore, guestEntries, guestStore, PlannerStoreProvider, prepareGuestStore, usePlannerStore } from "@/lib/planner-store";
 
@@ -27,6 +26,38 @@ function Loading({ label = "Loading your planner…" }: { label?: string }) {
   return <div role="status" className="flex min-h-[65vh] items-center justify-center text-sm text-muted-foreground">{label}</div>;
 }
 
+const authInputClass = "h-12 w-full min-w-0 rounded-xl border border-[#D8CBBE] bg-[#FFFDF9] px-3.5 text-base text-[#493326] outline-none transition-colors placeholder:text-[#A69586] focus:border-[#829E7F] focus:ring-4 focus:ring-[#DCE7D8] [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_#FFFDF9] [&:-webkit-autofill]:[-webkit-text-fill-color:#493326] [&::-ms-reveal]:hidden";
+const authLinkClass = "font-medium text-[#765D49] underline-offset-4 hover:text-[#493326] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#829E7F]";
+
+function PasswordField({ id, label, value, onChange, visible, onToggle, autoComplete, minLength, onForgot }: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  visible: boolean;
+  onToggle: () => void;
+  autoComplete: "current-password" | "new-password";
+  minLength?: number;
+  onForgot?: () => void;
+}) {
+  const toggleLabel = `${visible ? "Hide" : "Show"} ${label.toLowerCase()}`;
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <label htmlFor={id} className="text-sm font-medium">{label}</label>
+        {onForgot && <button type="button" onClick={onForgot} className={`text-xs ${authLinkClass}`}>Forgot password?</button>}
+      </div>
+      <div className="relative">
+        <input id={id} name={id} type={visible ? "text" : "password"} autoComplete={autoComplete} autoCapitalize="none" spellCheck={false} minLength={minLength} aria-describedby={minLength ? `${id}-hint` : undefined} value={value} onChange={(e) => onChange(e.target.value)} required className={`${authInputClass} pr-12`}/>
+        <button type="button" aria-label={toggleLabel} aria-controls={id} title={toggleLabel} onClick={onToggle} className="absolute inset-y-1 right-1 grid w-10 place-items-center rounded-lg text-[#8B7868] transition-colors hover:bg-[#F4E9DE] hover:text-[#493326] focus-visible:outline-2 focus-visible:outline-[#829E7F]">
+          {visible ? <EyeOff className="size-[19px]" aria-hidden="true"/> : <Eye className="size-[19px]" aria-hidden="true"/>}
+        </button>
+      </div>
+      {minLength && <p id={`${id}-hint`} className="text-xs text-[#8B7868]">At least {minLength} characters</p>}
+    </div>
+  );
+}
+
 function AuthScreen({ client, onGuest, recovery, onRecovered }: {
   client: SupabaseClient;
   onGuest: () => void;
@@ -38,18 +69,22 @@ function AuthScreen({ client, onGuest, recovery, onRecovered }: {
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
   function changeMode(next: "login" | "signup" | "reset") {
     setMode(next); setMessage(""); setError(""); setPassword(""); setConfirm("");
+    setShowPassword(false); setShowConfirm(false);
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
     setError(""); setMessage("");
+    setShowPassword(false); setShowConfirm(false);
     if ((recovery || mode === "signup") && (password.length < 8 || password !== confirm)) {
       setError("Use at least 8 characters and make sure the passwords match.");
       return;
@@ -69,13 +104,13 @@ function AuthScreen({ client, onGuest, recovery, onRecovered }: {
         });
         if (error) throw error;
         if (!data.session) {
-          setMessage("If registration is accepted, check your email for the confirmation link, then return to sign in.");
+          setMessage("If registration is accepted, check your email to confirm your account.");
           setPassword(""); setConfirm("");
         }
       } else if (mode === "reset") {
         const { error } = await client.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin });
         if (error) throw error;
-        setMessage("If this address is registered and email delivery is enabled, you will receive a reset link.");
+        setMessage("If your email is registered and delivery is enabled, you’ll receive a reset link.");
       } else {
         const { error } = await client.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
@@ -94,39 +129,54 @@ function AuthScreen({ client, onGuest, recovery, onRecovered }: {
     } finally { setBusy(false); }
   }
 
+  const creatingPassword = recovery || mode === "signup";
+
   return (
-    <main className="min-h-screen bg-[#FAF5EE] px-4 py-10 text-[#493326] sm:flex sm:items-center sm:justify-center">
-      <div className="mx-auto w-full max-w-[440px] rounded-[2rem] border border-[#E9D9C8] bg-[#FFFCF6] p-6 shadow-[0_12px_42px_rgba(115,82,55,0.10)] sm:p-9">
-        <div className="mb-6 flex items-center gap-3">
-          <div className="grid h-11 w-11 place-items-center rounded-2xl bg-[#E4EBDD] text-[#627C5D]"><CalendarCheck className="h-6 w-6"/></div>
-          <div><p className="text-sm font-semibold text-[#765D49]">Daily Planner</p><p className="text-xs text-[#9A8572]">Make every day a little more colorful.</p></div>
+    <main className="flex min-h-screen items-center justify-center bg-[#FAF5EE] bg-[radial-gradient(ellipse_at_12%_10%,#E1EBDD_0%,transparent_43%),radial-gradient(ellipse_at_90%_88%,#F2DDD8_0%,transparent_45%)] px-4 py-8 text-[#493326] [color-scheme:light] sm:py-12">
+      <section aria-labelledby="auth-heading" className="relative mx-auto w-full max-w-[420px] overflow-hidden rounded-[1.8rem] border border-[#E6D8CB] bg-[#FFFCF6] px-6 pb-6 pt-7 shadow-[0_14px_45px_rgba(115,82,55,0.10)] sm:px-8 sm:pb-7 sm:pt-8">
+        <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-[#BBD3B8] via-[#F1DDA6] to-[#E9B5B1]" aria-hidden="true"/>
+        <div className="mb-6 text-center">
+          <div className="mx-auto mb-2 grid size-12 place-items-center rounded-[17px] bg-[#E4EBDD] text-[#627C5D]"><CalendarCheck className="size-6" aria-hidden="true"/></div>
+          <p className="mb-3 text-sm font-semibold text-[#765D49]">Daily Planner</p>
+          <h1 id="auth-heading" className="text-[1.65rem] font-semibold leading-tight tracking-tight">{recovery ? "Choose a new password" : mode === "signup" ? "Create an account" : mode === "reset" ? "Reset your password" : "Welcome back"}</h1>
+          {mode === "reset" && !recovery && <p className="mt-2 text-sm text-[#8B7868]">We'll email you a reset link.</p>}
         </div>
-        <h1 className="text-2xl font-semibold">{recovery ? "Choose a new password" : mode === "signup" ? "Create your account" : mode === "reset" ? "Reset your password" : "Welcome back"}</h1>
-        <p className="mb-6 mt-2 text-sm text-[#8B7868]">{recovery ? "Enter your new password to continue." : mode === "reset" ? "We'll send you a link to reset your password." : "Save your tasks, drawings and progress across devices."}</p>
-        <form onSubmit={submit} className="space-y-4">
+        <form onSubmit={submit} className="space-y-3.5">
           {!recovery && mode === "signup" && (
-            <label className="block space-y-1.5 text-sm font-medium">Name<Input autoComplete="given-name" maxLength={70} value={name} onChange={(e) => setName(e.target.value)} required className="bg-white text-[#493326]"/></label>
+            <div className="space-y-1.5">
+              <label htmlFor="auth-name" className="block text-sm font-medium">Name</label>
+              <input id="auth-name" name="name" autoComplete="given-name" maxLength={70} value={name} onChange={(e) => setName(e.target.value)} required className={authInputClass}/>
+            </div>
           )}
           {!recovery && (
-            <label className="block space-y-1.5 text-sm font-medium">Email<Input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="bg-white text-[#493326]"/></label>
+            <div className="space-y-1.5">
+              <label htmlFor="auth-email" className="block text-sm font-medium">Email</label>
+              <input id="auth-email" name="email" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} required className={authInputClass}/>
+            </div>
           )}
           {(recovery || mode !== "reset") && (
-            <label className="block space-y-1.5 text-sm font-medium">Password<Input type="password" autoComplete={recovery || mode === "signup" ? "new-password" : "current-password"} minLength={recovery || mode === "signup" ? 8 : undefined} value={password} onChange={(e) => setPassword(e.target.value)} required className="bg-white text-[#493326]"/></label>
+            <PasswordField id="auth-password" label="Password" value={password} onChange={setPassword} visible={showPassword} onToggle={() => setShowPassword((shown) => !shown)} autoComplete={creatingPassword ? "new-password" : "current-password"} minLength={creatingPassword ? 8 : undefined} onForgot={!recovery && mode === "login" ? () => changeMode("reset") : undefined}/>
           )}
-          {(recovery || mode === "signup") && (
-            <label className="block space-y-1.5 text-sm font-medium">Confirm password<Input type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required className="bg-white text-[#493326]"/></label>
+          {creatingPassword && (
+            <PasswordField id="auth-confirm-password" label="Confirm password" value={confirm} onChange={setConfirm} visible={showConfirm} onToggle={() => setShowConfirm((shown) => !shown)} autoComplete="new-password"/>
           )}
           {error && <p role="alert" className="rounded-xl bg-[#F9E3DF] p-3 text-sm text-[#993C3C]">{error}</p>}
           {message && <p role="status" className="rounded-xl bg-[#E4EBDD] p-3 text-sm text-[#526448]">{message}</p>}
-          <Button type="submit" disabled={busy} className="w-full rounded-full bg-[#D99A8F] text-white hover:bg-[#C98579]">{busy ? "Please wait…" : recovery ? "Update password" : mode === "signup" ? "Sign up" : mode === "reset" ? "Send reset link" : "Sign in"}</Button>
+          <Button type="submit" disabled={busy} className="mt-1 h-12 w-full gap-2 rounded-xl bg-[#E4B0A7] text-base font-semibold text-[#493326] shadow-[0_3px_8px_rgba(164,104,96,0.12)] hover:bg-[#DBA198] focus-visible:ring-[#E8BCB3]">
+            {busy ? "Please wait…" : recovery ? "Update password" : mode === "signup" ? "Sign up" : mode === "reset" ? "Send reset link" : "Sign in"}
+            {!busy && <ArrowRight className="size-4" aria-hidden="true"/>}
+          </Button>
         </form>
         {!recovery && (
-          <div className="mt-5 space-y-3 text-center text-sm text-[#765D49]">
-            {mode === "login" ? <><div>New here? <button type="button" className="font-semibold underline" onClick={() => changeMode("signup")}>Create an account</button></div><button type="button" className="underline" onClick={() => changeMode("reset")}>Forgot password?</button></> : <button type="button" className="underline" onClick={() => changeMode("login")}>Back to sign in</button>}
-            <div className="border-t border-[#E9D9C8] pt-3"><button type="button" className="underline" onClick={onGuest}>Continue as guest</button><p className="mt-1 text-xs text-[#9A8572]">Guest data stays in this browser.</p></div>
+          <div className="mt-5 text-center text-sm text-[#765D49]">
+            {mode === "login" ? <p>New here? <button type="button" className={`font-semibold ${authLinkClass}`} onClick={() => changeMode("signup")}>Create an account</button></p> : <button type="button" className={authLinkClass} onClick={() => changeMode("login")}>Back to sign in</button>}
+            <div className="mt-4 border-t border-[#E9D9C8] pt-4">
+              <button type="button" onClick={onGuest} className={`inline-flex items-center gap-1.5 ${authLinkClass}`}>Continue as guest <ArrowRight className="size-3.5" aria-hidden="true"/></button>
+              <p className="mt-1 text-[11px] text-[#8B7868]">Guest data stays in this browser.</p>
+            </div>
           </div>
         )}
-      </div>
+      </section>
     </main>
   );
 }

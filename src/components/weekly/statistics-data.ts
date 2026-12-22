@@ -1,7 +1,7 @@
 import { buildGallery, type GalleryEntry } from "@/components/account/gallery-data";
 import { STORAGE_KEYS, toDateKey, type Task, type FocusSession } from "@/lib/app-data";
 
-export type Period = 7 | 30;
+export type Period = 7 | 30 | 90;
 export type DayStatus = "complete" | "incomplete" | "draft" | "none";
 export type DayStat = {
   date: string;

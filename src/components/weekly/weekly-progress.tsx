@@ -2,13 +2,16 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { ArrowRight, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Palette, Target, type LucideIcon } from "lucide-react";
+import { ArrowRight, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Crown, Download, LockKeyhole, Palette, Printer, Target, type LucideIcon } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { STORAGE_KEYS, todayKey } from "@/lib/app-data";
 import { usePlannerStore } from "@/lib/planner-store";
 import { dateKeyPattern, galleryDate } from "@/components/account/gallery-data";
 import { CharacterDrawing, drawingProgress, drawings } from "@/components/drawings/character-drawing";
 import { buildStatistics, duration, periodDays, shortDate, type DayStat, type DayStatus, type Period } from "./statistics-data";
+import { useBilling } from "@/components/billing/use-billing";
+import { downloadStatistics, printStatistics } from "./statistics-report";
+import { toast } from "sonner";
 
 const panel = "min-w-0 rounded-[1.65rem] border border-[#E9D9C8] bg-[#FFFCF6] text-[#493326] shadow-[0_5px_18px_rgba(115,82,55,0.06)]";
 const statusLabel: Record<DayStatus, string> = { complete: "Completed", incomplete: "Finished incomplete", draft: "Not finalized", none: "No plan" };
@@ -47,11 +50,15 @@ function Metric({ icon: Icon, label, value, note, tone }: { icon: LucideIcon; la
 
 function ActivityChart({ data, focus, period }: { data: DayStat[]; focus: boolean; period: Period }) {
   const hasData = data.some((day) => focus ? day.minutes > 0 : day.total > 0);
-  const ticks = period === 7 ? data.map((day) => day.date) : data.filter((_, i) => i % 7 === 0 || i === data.length - 1).map((day) => day.date);
+  const chartData = period === 90 ? Array.from({ length: Math.ceil(data.length / 7) }, (_, i) => {
+    const group = data.slice(i * 7, (i + 1) * 7);
+    return { date: group[0].date, endDate: group.at(-1)!.date, completed: group.reduce((sum, day) => sum + day.completed, 0), remaining: group.reduce((sum, day) => sum + day.remaining, 0), minutes: group.reduce((sum, day) => sum + day.minutes, 0) };
+  }) : data.map((day) => ({ ...day, endDate: day.date }));
+  const ticks = period === 7 ? chartData.map((day) => day.date) : chartData.filter((_, i) => i % (period === 90 ? 3 : 7) === 0 || i === chartData.length - 1).map((day) => day.date);
   return (
     <section className={`${panel} p-4 sm:p-6`} aria-label={focus ? "Daily focus time" : "Daily tasks"}>
       <h2 className="text-lg font-semibold">{focus ? "Focus time" : "Task progress"}</h2>
-      <p className="mt-1 text-sm text-[#8B7868]">{focus ? "Minutes from completed Pomodoro sessions" : "Completed and remaining tasks on each day"}</p>
+      <p className="mt-1 text-sm text-[#8B7868]">{focus ? "Minutes from completed Pomodoro sessions" : period === 90 ? "Completed and remaining tasks, grouped by seven days" : "Completed and remaining tasks on each day"}</p>
       <div className="mt-3 flex min-h-5 flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#765D49]">
         <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: focus ? "#BFA6D6" : "#91B897" }}/>{focus ? "Focus minutes" : "Completed"}</span>
         {!focus && <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[#E7B5AA]"/>Remaining</span>}
@@ -59,11 +66,11 @@ function ActivityChart({ data, focus, period }: { data: DayStat[]; focus: boolea
       {hasData ? (
         <div className="mt-4 h-[230px] min-w-0 sm:h-[260px]">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data} margin={{ top: 8, right: 3, bottom: 4, left: -18 }} barCategoryGap={period === 7 ? "24%" : "12%"} accessibilityLayer>
+            <BarChart data={chartData} margin={{ top: 8, right: 3, bottom: 4, left: -18 }} barCategoryGap={period === 7 ? "24%" : "12%"} accessibilityLayer>
               <CartesianGrid vertical={false} stroke="#E9E0D4" strokeDasharray="3 4"/>
               <XAxis dataKey="date" ticks={ticks} tickFormatter={shortDate} tick={{ fontSize: 10, fill: "#806F5F" }} tickLine={false} axisLine={{ stroke: "#DFD2C4" }} minTickGap={8}/>
               <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#806F5F" }} tickLine={false} axisLine={false}/>
-              <Tooltip labelFormatter={(value) => galleryDate(String(value))} contentStyle={{ backgroundColor: "#FFFCF6", border: "1px solid #E9D9C8", borderRadius: 12, color: "#493326", fontSize: 12 }} cursor={{ fill: "#F4EDE2", opacity: .8 }}/>
+              <Tooltip labelFormatter={(value) => { const point = chartData.find((day) => day.date === value); return point && point.endDate !== point.date ? shortDate(point.date) + " – " + galleryDate(point.endDate) : galleryDate(String(value)); }} contentStyle={{ backgroundColor: "#FFFCF6", border: "1px solid #E9D9C8", borderRadius: 12, color: "#493326", fontSize: 12 }} cursor={{ fill: "#F4EDE2", opacity: .8 }}/>
               {focus ? <Bar dataKey="minutes" fill="#BFA6D6" name="Focus minutes" radius={[4, 4, 0, 0]} maxBarSize={38} isAnimationActive={false}/> : <>
                 <Bar dataKey="completed" stackId="tasks" fill="#91B897" name="Completed" maxBarSize={38} isAnimationActive={false}/>
                 <Bar dataKey="remaining" stackId="tasks" fill="#E7B5AA" name="Remaining" maxBarSize={38} isAnimationActive={false}/>
@@ -98,7 +105,7 @@ function DayOverview({ data, selectedDate, onSelect }: { data: DayStat[]; select
         <h3 className="text-sm font-semibold">Daily activity</h3>
         <p className="text-xs text-[#8B7868]">Select a day to see details</p>
       </div>
-      <div className={`mt-3 grid gap-2 ${data.length === 7 ? "grid-cols-7" : "grid-cols-5 lg:grid-cols-10"}`}>
+      <div className={`mt-3 grid gap-2 ${data.length === 7 ? "grid-cols-7" : "grid-cols-5 lg:grid-cols-10"} ${data.length > 30 ? "max-h-[365px] overflow-y-auto p-0.5" : ""}`}>
         {data.map((day) => (
           <button key={day.date} type="button" onClick={() => onSelect(day.date)} aria-pressed={selectedDate === day.date} aria-label={`${galleryDate(day.date)}, ${statusLabel[day.status]}, ${day.completed} of ${day.total} tasks, ${day.minutes} focus minutes`}
             className={`flex min-w-0 flex-col items-center gap-1.5 rounded-xl border px-1 py-2 text-center transition hover:border-[#9F8B77] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#849E80] ${selectedDate === day.date ? "border-[#849E80] bg-[#F0F3E9] ring-1 ring-[#849E80]" : "border-[#E9D9C8] bg-[#F7EFE5]/50"}`}>
@@ -147,7 +154,9 @@ function DayDetail({ day, today }: { day: DayStat; today: string }) {
 }
 
 export function WeeklyProgress() {
-  const [period, setPeriod] = useState<Period>(7);
+  const { active } = useBilling();
+  const [periodChoice, setPeriod] = useState<Period>(7);
+  const period = periodChoice === 90 && !active ? 30 : periodChoice;
   const [offset, setOffset] = useState(0);
   const [today, setToday] = useState(todayKey);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -163,7 +172,7 @@ export function WeeklyProgress() {
   const lastDay = days[days.length - 1];
   const selected = timeline.find((day) => day.date === selectedDate) ?? timeline.find((day) => day.date === lastDay);
   const dateRange = `${days[0].slice(0, 4) === lastDay.slice(0, 4) ? shortDate(days[0]) : galleryDate(days[0])} – ${galleryDate(lastDay)}`;
-  function changePeriod(next: Period) { setPeriod(next); setOffset(0); setSelectedDate(null); }
+  function changePeriod(next: Period) { if (next === 90 && !active) return; setPeriod(next); setOffset(0); setSelectedDate(null); }
   function changeOffset(next: number) { setOffset(Math.max(0, next)); setSelectedDate(null); }
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
@@ -173,13 +182,17 @@ export function WeeklyProgress() {
           <p className="mt-1 text-sm text-muted-foreground">See how your daily efforts add up over time.</p>
         </div>
         <div className="inline-flex rounded-full border border-[#E9D9C8] bg-[#FFFCF6] p-1 text-sm" role="group" aria-label="Statistics period">
-          {([7, 30] as const).map((n) => <button key={n} type="button" aria-pressed={period === n} onClick={() => changePeriod(n)} className={`rounded-full px-4 py-2 font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#849E80] ${period === n ? "bg-[#E4EBDD] text-[#426046]" : "text-[#765D49] hover:bg-[#F7EFE5]"}`}>Last {n} days</button>)}
+          {([7, 30, 90] as const).map((n) => n === 90 && !active ? <Link key={n} href="/pro" className="flex items-center gap-1 rounded-full px-3 py-2 font-medium text-[#765D49] hover:bg-[#F7EFE5]"><LockKeyhole className="h-3 w-3"/>90 days</Link> : <button key={n} type="button" aria-pressed={period === n} onClick={() => changePeriod(n)} className={`rounded-full px-3 py-2 font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#849E80] ${period === n ? "bg-[#E4EBDD] text-[#426046]" : "text-[#765D49] hover:bg-[#F7EFE5]"}`}>Last {n} days</button>)}
         </div>
       </header>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E9D9C8] bg-[#FFF9E9] px-4 py-3 text-sm text-[#765D49]">
+        <span className="flex items-center gap-2 font-medium"><Crown className="h-4 w-4 text-[#A77D35]"/>{active ? "Pro — Export this period" : "Pro — Extended statistics & reports"}</span>
+        {active ? <div className="flex flex-wrap gap-2"><button type="button" onClick={() => downloadStatistics(timeline)} className="inline-flex items-center gap-1.5 rounded-full border border-[#D6C28B] bg-white/70 px-3 py-1.5 hover:bg-[#F7EDCF]"><Download className="h-4 w-4"/> CSV</button><button type="button" onClick={() => { if (!printStatistics(timeline)) toast.error("Allow pop-ups to print your report."); }} className="inline-flex items-center gap-1.5 rounded-full border border-[#D6C28B] bg-white/70 px-3 py-1.5 hover:bg-[#F7EDCF]"><Printer className="h-4 w-4"/> Print / PDF</button></div> : <Link href="/pro" className="inline-flex items-center gap-1.5 font-medium text-[#82672D] underline underline-offset-2">Explore Pro <ArrowRight className="h-4 w-4"/></Link>}
+      </div>
       <section className={`${panel} p-4 sm:p-6`} aria-label="Progress summary">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2 text-sm font-medium text-[#765D49]"><CalendarDays className="h-4 w-4"/>{offset === 0 ? (period === 7 ? "Weekly overview" : "Monthly overview") : "Past period"}</div>
+            <div className="flex items-center gap-2 text-sm font-medium text-[#765D49]"><CalendarDays className="h-4 w-4"/>{offset === 0 ? (period === 7 ? "Weekly overview" : period === 30 ? "Monthly overview" : "90-day overview") : "Past period"}</div>
             <p className="mt-1 text-lg font-semibold">{dateRange}</p>
           </div>
           <div className="flex items-center gap-2">

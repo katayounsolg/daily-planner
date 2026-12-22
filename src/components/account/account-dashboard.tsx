@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
-import { ArrowRight, CalendarDays, CheckCircle2, Cloud, Image as ImageIcon, LogOut, Mail, Palette, Pencil, Sparkles, UserRound, X } from "lucide-react";
+import { ArrowRight, CalendarDays, CheckCircle2, Cloud, Crown, Image as ImageIcon, LogOut, Mail, Palette, Pencil, Sparkles, UserRound, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAccount } from "@/components/auth/auth-gate";
+import { useBilling } from "@/components/billing/use-billing";
 import { CharacterDrawing, drawingProgress, drawings } from "@/components/drawings/character-drawing";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { STORAGE_KEYS, todayKey } from "@/lib/app-data";
@@ -122,6 +123,7 @@ function Stat({ icon: Icon, label, value, tone }: { icon: typeof Palette; label:
 
 export function AccountDashboard() {
   const { user, configured, onExit } = useAccount();
+  const { data: billing, active: proActive, loading: billingLoading } = useBilling();
   const store = usePlannerStore();
   const syncStatus = useSyncExternalStore(store.subscribe, store.getStatus, () => "local");
   const { value: savedName, setValue: setName } = useLocalStorage<string>(STORAGE_KEYS.userName, "");
@@ -179,6 +181,7 @@ export function AccountDashboard() {
             </div> : configured && <Button onClick={onExit} className="rounded-full bg-[#D99A8F] text-white hover:bg-[#C98579]">Sign in</Button>}
           </div>
         </div>
+        {user && <Link href="/pro" className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E9D9C8] bg-[#FFF9E9] px-4 py-3 text-sm text-[#765D49] hover:bg-[#F7EDCF]"><span className="flex items-center gap-2 font-medium"><Crown className="h-4 w-4 text-[#A77D35]"/>{billingLoading && !billing ? "Checking plan…" : proActive ? "Pro membership (test)" : "Free membership"}</span><span className="flex items-center gap-1.5">{proActive ? "Manage subscription" : "Explore Pro"}<ArrowRight className="h-4 w-4"/></span></Link>}
         {editing && user && <form onSubmit={saveName} className="mt-5 flex flex-col gap-2 rounded-xl border border-[#E9D9C8] bg-[#F7EFE5]/60 p-3 sm:flex-row sm:items-end">
           <label className="min-w-0 flex-1 text-sm font-medium text-[#765D49]">Display name<Input className="mt-1 bg-white text-[#493326]" autoFocus maxLength={70} value={draftName} onChange={(e) => setDraftName(e.target.value)} required/></label>
           <div className="flex gap-2"><Button type="submit" className="rounded-full bg-[#91AC88] text-[#263D29] hover:bg-[#A9BCA1]">Save name</Button><Button type="button" variant="ghost" className="text-[#765D49]" onClick={() => setEditing(false)}>Cancel</Button></div>

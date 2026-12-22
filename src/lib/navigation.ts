@@ -10,6 +10,7 @@ import {
   Timer,
   TrendingUp,
   UserRound,
+  Crown,
   type LucideIcon,
 } from "lucide-react";
 
@@ -30,5 +31,6 @@ export const navItems: NavItem[] = [
   { label: "Pomodoro", href: "/pomodoro", icon: Timer },
   { label: "Statistics", href: "/weekly", icon: TrendingUp },
   { label: "My Account", href: "/account", icon: UserRound },
+  { label: "Pro", href: "/pro", icon: Crown },
 ];
 

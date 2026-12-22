@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useLocalStorage } from "@/hooks/use-local-storage";
-import { createContext, useContext, useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { createClient, type Session, type SupabaseClient, type User } from "@supabase/supabase-js";
 import { CalendarCheck, Cloud, LogOut, UserRound } from "lucide-react";
 import { toast } from "sonner";
@@ -17,6 +17,7 @@ type AccountInfo = {
   configured: boolean;
   onExit: () => void;
   cloud?: CloudPlannerStore;
+  getAccessToken?: () => Promise<string | null>;
 };
 const AccountContext = createContext<AccountInfo>({ user: null, configured: false, onExit: () => {} });
 
@@ -170,6 +171,11 @@ function CloudWorkspace({ client, user, children }: { client: SupabaseClient; us
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [client, user.id, attempt]);
 
+  const getAccessToken = useCallback(async () => {
+    const { data } = await client.auth.getSession();
+    return data.session?.user.id === user.id ? data.session.access_token : null;
+  }, [client, user.id]);
+
   async function signOut() {
     if (cloud?.hasPending() && !window.confirm("Some edits have not synchronized. They will remain on this browser for this account. Sign out anyway?")) return;
     const { error } = await client.auth.signOut({ scope: "local" });
@@ -196,7 +202,7 @@ function CloudWorkspace({ client, user, children }: { client: SupabaseClient; us
   );
 
   return (
-    <AccountContext.Provider value={{ user, configured: true, onExit: signOut, cloud }}>
+    <AccountContext.Provider value={{ user, configured: true, onExit: signOut, cloud, getAccessToken }}>
       <PlannerStoreProvider store={cloud}>{children}</PlannerStoreProvider>
     </AccountContext.Provider>
   );

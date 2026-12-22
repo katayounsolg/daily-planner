@@ -10,7 +10,6 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Menu, X, CalendarCheck } from "lucide-react";
 import { SidebarNav } from "@/components/sidebar-nav";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -58,17 +57,12 @@ export function AppSidebar() {
         <div className="flex-1 overflow-y-auto p-3">
           <SidebarNav />
         </div>
-        {/* Theme toggle pinned to the bottom. */}
-        <div className="border-t p-3">
-          <ThemeToggle />
-        </div>
       </aside>
 
       {/* ---------- MOBILE TOP BAR (hidden on desktop) ---------- */}
       <header className="flex h-16 items-center justify-between border-b px-4 md:hidden">
         <Brand />
         <div className="flex items-center gap-2">
-          <ThemeToggle />
           <Button
             variant="outline"
             size="icon"
@@ -125,3 +119,4 @@ export function AppSidebar() {
     </>
   );
 }
+

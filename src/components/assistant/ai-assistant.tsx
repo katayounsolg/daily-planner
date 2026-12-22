@@ -340,7 +340,7 @@ export function AiAssistant() {
                 <button
                   key={q}
                   onClick={() => send(q)}
-                  className="rounded-full border border-violet-500/30 px-3 py-1 text-xs text-violet-600 hover:bg-violet-500/10 dark:text-violet-300"
+                  className="rounded-full border border-violet-500/30 px-3 py-1 text-xs text-violet-600 hover:bg-violet-500/10"
                 >
                   {q}
                 </button>
@@ -387,3 +387,4 @@ export function AiAssistant() {
     </>
   );
 }
+

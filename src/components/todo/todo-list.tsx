@@ -2,7 +2,7 @@
 // Tasks are saved in the browser via our useLocalStorage hook.
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Pencil, Trash2, Check, X, Plus, Palette, Highlighter, Eraser, MousePointer2, Undo2, Redo2 } from "lucide-react";
 import { toast } from "sonner";
@@ -54,7 +54,7 @@ const oldManSections = [
 ];
 
 
-// Stable slot IDs keep today's existing task links intact when the illustration changes.
+// Stable slot IDs keep existing task links and completed coloring progress intact when the user switches characters.
 // The labels and colors are specific to the character.
 const painterSections = [
   { id: "hat", label: "Beret", color: "#F8D38F" },
@@ -521,21 +521,84 @@ function OldManDrawing({ isColored, bonusCount, sad }: DrawingProps) {
   );
 }
 
-const weeklyDrawings = ["old-man", "painter", "cat", "garden", "traveler", "musician", "fox"] as const;
-type DrawingId = typeof weeklyDrawings[number];
+const availableDrawings = ["old-man", "painter", "cat", "garden", "traveler", "musician", "fox"] as const;
+type DrawingId = typeof availableDrawings[number];
 const drawings = {
-  "old-man": { day: "Monday", title: "The old gentleman", sections: oldManSections, Component: OldManDrawing },
-  painter: { day: "Tuesday", title: "The little painter", sections: painterSections, Component: PainterDrawing },
-  cat: { day: "Wednesday", title: "The reading cat", sections: catSections, Component: CatDrawing },
-  garden: { day: "Thursday", title: "The gardener", sections: gardenSections, Component: GardenDrawing },
-  traveler: { day: "Friday", title: "The traveler", sections: travelerSections, Component: TravelerDrawing },
-  musician: { day: "Saturday", title: "The musician", sections: musicianSections, Component: MusicianDrawing },
-  fox: { day: "Sunday", title: "The fox barista", sections: foxSections, Component: FoxDrawing },
+  "old-man": { title: "The old gentleman", sections: oldManSections, Component: OldManDrawing },
+  painter: { title: "The little painter", sections: painterSections, Component: PainterDrawing },
+  cat: { title: "The reading cat", sections: catSections, Component: CatDrawing },
+  garden: { title: "The gardener", sections: gardenSections, Component: GardenDrawing },
+  traveler: { title: "The traveler", sections: travelerSections, Component: TravelerDrawing },
+  musician: { title: "The musician", sections: musicianSections, Component: MusicianDrawing },
+  fox: { title: "The fox barista", sections: foxSections, Component: FoxDrawing },
 };
 
 function CharacterDrawing({ drawingId, ...props }: DrawingProps & { drawingId: DrawingId }) {
   const { Component } = drawings[drawingId];
   return <Component {...props} />;
+}
+
+function isDrawingId(value: unknown): value is DrawingId {
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(drawings, value);
+}
+
+function DrawingPicker({
+  current,
+  hasLinkedTasks,
+  onChoose,
+  onCancel,
+}: {
+  current: DrawingId | null;
+  hasLinkedTasks: boolean;
+  onChoose: (id: DrawingId) => void;
+  onCancel: () => void;
+}) {
+  return (
+    <Card className="w-full overflow-hidden rounded-[1.75rem] border-[#E9D9C8] bg-[#FFFCF6] shadow-[0_5px_18px_rgba(115,82,55,0.06)]">
+      <CardHeader className="gap-2 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle className="text-2xl text-[#493326]">{current ? "Change your drawing" : "Choose today’s drawing"}</CardTitle>
+          {current && (
+            <Button type="button" variant="outline" size="sm" className="rounded-full border-[#E9D9C8] text-[#765D49]" onClick={onCancel}>
+              Keep current drawing
+            </Button>
+          )}
+        </div>
+        <p className="text-sm text-[#8B7868]">
+          {current || hasLinkedTasks
+            ? "Your tasks, completed progress and rewards stay with you. Linked sections will update to match the new character."
+            : "Pick a character to bring to life as you complete your tasks today."}
+        </p>
+      </CardHeader>
+      <CardContent className="px-4 pb-5 sm:px-5">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {availableDrawings.map((id) => {
+            const selected = current === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={selected}
+                aria-label={`Choose ${drawings[id].title}`}
+                onClick={() => onChoose(id)}
+                className={`relative flex min-w-0 flex-col items-center justify-end rounded-2xl border p-2 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#849E80] sm:p-3 ${selected ? "border-[#91AC88] bg-[#EFF3E8] ring-1 ring-[#91AC88]" : "border-[#E9D9C8] bg-[#F7EFE5]/50 hover:border-[#B5A08C] hover:bg-[#F6EADB]"}`}
+              >
+                {selected && (
+                  <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-[#DCE9D8] px-2 py-1 text-[10px] font-medium text-[#486646]">
+                    <Check className="h-3 w-3" aria-hidden="true" /> Selected
+                  </span>
+                )}
+                <span className="mx-auto block w-full max-w-[170px] pt-5">
+                  <CharacterDrawing drawingId={id} isColored={() => true} bonusCount={3} sad={false} />
+                </span>
+                <span className="mt-1 text-xs font-medium text-[#765D49] sm:text-sm">{drawings[id].title}</span>
+              </button>
+            );
+          })}
+        </div>
+      </CardContent>
+    </Card>
+  );
 }
 
 export function TodoList() {
@@ -559,14 +622,22 @@ export function TodoList() {
 
 function DailyTodoList({ today }: { today: string }) {
   // The saved list of tasks (persists in localStorage).
-  const { value: tasks, setValue: setTasks } = useLocalStorage<Task[]>(
+  const { value: tasks, setValue: setTasks, loaded: tasksLoaded } = useLocalStorage<Task[]>(
     STORAGE_KEYS.tasks,
     [],
   );
-  const { value: dailyArchives, setValue: setDailyArchives } = useLocalStorage<IllustrationArchive[]>(
+  const { value: dailyArchives, setValue: setDailyArchives, loaded: archivesLoaded } = useLocalStorage<IllustrationArchive[]>(
     STORAGE_KEYS.dailyArchives,
     [],
   );
+
+  const { value: selectedDrawing, setValue: setSelectedDrawing, loaded: drawingChoiceReady } = useLocalStorage<DrawingId | null>(
+    `daily-planner-drawing-choice-${today}`,
+    null,
+  );
+  const [showDrawingPicker, setShowDrawingPicker] = useState(false);
+  const plannerTop = useRef<HTMLDivElement>(null);
+  const chosenDrawingId = isDrawingId(selectedDrawing) ? selectedDrawing : null;
 
   // Form state for adding a new task.
   const [title, setTitle] = useState("");
@@ -585,13 +656,40 @@ function DailyTodoList({ today }: { today: string }) {
   const [finishOutcome, setFinishOutcome] = useState<"complete" | "incomplete" | null>(null);
   const dayFinishStorageKey = `daily-planner-day-finished-${today}`;
   const savedDrawingId = dailyArchives.find((archive) => archive.date === today)?.drawingId;
-  // The initial server/client render stays identical; select by the browser's
-  // local weekday after loading saved drawing sections.
-  const weekdayIndex = (new Date(`${today}T12:00:00`).getDay() + 6) % 7;
-  const drawingId: DrawingId = !sectionsReady ? "old-man" : dayFinished
-    ? (savedDrawingId && Object.prototype.hasOwnProperty.call(drawings, savedDrawingId) ? savedDrawingId : "old-man")
-    : weeklyDrawings[weekdayIndex];
+  // Finished days keep the archived illustration; an open day uses the user's
+  // explicit selection. Legacy finalized days predate the picker.
+  const drawingId: DrawingId = dayFinished
+    ? (isDrawingId(savedDrawingId) ? savedDrawingId : chosenDrawingId ?? "old-man")
+    : chosenDrawingId ?? "old-man";
   const drawingSections = drawings[drawingId].sections;
+
+  function scrollToPlannerTop() {
+    window.requestAnimationFrame(() => {
+      plannerTop.current?.focus({ preventScroll: true });
+      plannerTop.current?.scrollIntoView({ block: "start" });
+    });
+  }
+
+  function chooseDrawing(id: DrawingId) {
+    if (dayFinished) return;
+    // Slot IDs are shared across all seven illustrations; keep the existing
+    // links, completed tasks, reward count, and annotation layer unchanged.
+    setSelectedDrawing(id);
+    setShowDrawingPicker(false);
+    setShowFinishReview(false);
+    scrollToPlannerTop();
+  }
+
+  function openDrawingPicker() {
+    if (dayFinished) return;
+    setShowDrawingPicker(true);
+    scrollToPlannerTop();
+  }
+
+  function closeDrawingPicker() {
+    setShowDrawingPicker(false);
+    scrollToPlannerTop();
+  }
 
   useEffect(() => {
     try {
@@ -646,6 +744,10 @@ function DailyTodoList({ today }: { today: string }) {
   }
 
   function reopenDay() {
+    // Retain the illustration that was visible in the finalized snapshot, even
+    // for a legacy day with no separately saved choice.
+    setSelectedDrawing(drawingId);
+    setShowDrawingPicker(false);
     setDailyArchives((current) => current.filter((item) => item.date !== today));
     setDayFinished(false);
     setFinishOutcome(null);
@@ -881,8 +983,27 @@ function DailyTodoList({ today }: { today: string }) {
   const isColored = (id: string) => (dayFinished && (finishOutcome === "complete" || (finishOutcome === null && allTasksCompleted))) || tasks.some((task) => taskSections[task.id] === id && task.completed);
   const portrait = <CharacterDrawing drawingId={drawingId} isColored={isColored} bonusCount={bonusCompletedCount} sad={dayFinished && finishOutcome === "incomplete"} />;
 
+  // Wait for the saved selection and finalization state before opening the
+  // picker, so refreshes never replace a completed day's archived picture.
+  if (!drawingChoiceReady || !tasksLoaded || !archivesLoaded || !sectionsReady || !dayFinishReady) {
+    return <div className="mx-auto w-full max-w-4xl py-6 text-center text-sm text-muted-foreground" role="status">Loading your day…</div>;
+  }
+
+  if (!dayFinished && (!chosenDrawingId || showDrawingPicker)) {
+    return (
+      <div ref={plannerTop} tabIndex={-1} className="mx-auto w-full max-w-4xl scroll-mt-6 focus:outline-none">
+        <DrawingPicker
+          current={chosenDrawingId}
+          hasLinkedTasks={tasks.some((task) => !!taskSections[task.id])}
+          onChoose={chooseDrawing}
+          onCancel={closeDrawingPicker}
+        />
+      </div>
+    );
+  }
+
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+    <div ref={plannerTop} tabIndex={-1} className="mx-auto flex w-full max-w-4xl scroll-mt-6 flex-col gap-6 focus:outline-none">
       {/* Daily illustration is displayed beside the task list below. */}
 
       {/* ---------- Add-task card ---------- */}
@@ -983,6 +1104,11 @@ function DailyTodoList({ today }: { today: string }) {
         <CardHeader className="pb-2">
           <CardTitle className="text-xl text-[#493326]">Today&apos;s drawing</CardTitle>
           <p className="text-sm text-[#8B7868]">{drawings[drawingId].title} · Complete tasks to add color.</p>
+          {!dayFinished && (
+            <Button type="button" size="sm" variant="outline" className="mt-2 w-fit rounded-full border-[#E9D9C8] text-[#765D49] hover:bg-[#F7EFE5]" onClick={openDrawingPicker}>
+              Change drawing
+            </Button>
+          )}
         </CardHeader>
         <CardContent className="px-4 pb-5">
           {portrait}
@@ -1195,19 +1321,6 @@ function DailyTodoList({ today }: { today: string }) {
         </fieldset>
       </Card>
       </div>
-      <details className="rounded-2xl border border-[#E9D9C8] bg-[#FFFCF6] px-4 py-3">
-        <summary className="cursor-pointer text-sm font-medium text-[#765D49]">Preview all 7 weekly drawings</summary>
-        <p className="mt-3 text-xs text-[#8B7868]">A preview of the completed characters and their rewards. Your daily tasks and drawing stay unchanged.</p>
-        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {weeklyDrawings.map((id) => (
-            <div key={id} className="rounded-2xl border border-[#E9D9C8] bg-[#F7EFE5]/50 p-2 text-center">
-              <p className="text-xs font-semibold text-[#765D49]">{drawings[id].day}</p>
-              <div className="mx-auto max-w-[150px]"><CharacterDrawing drawingId={id} isColored={() => true} bonusCount={3} sad={false} /></div>
-              <p className="text-xs text-[#8B7868]">{drawings[id].title}</p>
-            </div>
-          ))}
-        </div>
-      </details>
       {showCelebration && typeof document !== "undefined" && createPortal(
         <div className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-[#493326]/25 p-4 backdrop-blur-md" role="dialog" aria-modal="true" aria-label="Day result">
           <style>{`

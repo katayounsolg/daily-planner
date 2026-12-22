@@ -300,6 +300,12 @@ export function TodoList() {
 
   function toggleTask(id: string) {
     if (dayFinished) return;
+    const task = tasks.find((t) => t.id === id);
+    if (!task) return;
+    if (!task.completed && !taskSections[id] && hasAvailableSection(id)) {
+      toast.error("Please choose a drawing section first.");
+      return;
+    }
     setTasks(
       tasks.map((t) =>
         t.id === id
@@ -317,6 +323,7 @@ export function TodoList() {
   function deleteTask(id: string) {
     if (dayFinished) return;
     setTasks(tasks.filter((t) => t.id !== id));
+    setTaskSections((current) => Object.fromEntries(Object.entries(current).filter(([taskId]) => taskId !== id)));
     toast("Task deleted");
   }
 
@@ -344,9 +351,12 @@ export function TodoList() {
   const coloredSectionsCount = drawingSections.filter((section) =>
     tasks.some((task) => taskSections[task.id] === section.id && task.completed),
   ).length;
-  const bonusTasks = tasks.filter((task) => !taskSections[task.id]);
+  function hasAvailableSection(taskId: string) {
+    return drawingSections.some((section) => !tasks.some((task) => task.id !== taskId && taskSections[task.id] === section.id));
+  }
+  const bonusTasks = tasks.filter((task) => !taskSections[task.id] && !hasAvailableSection(task.id));
   const bonusCompletedCount = bonusTasks.filter((task) => task.completed).length;
-  const allTasksCompleted = tasks.length > 0 && completedCount === tasks.length;
+  const allTasksCompleted = tasks.length > 0 && completedCount === tasks.length && tasks.every((task) => !!taskSections[task.id] || !hasAvailableSection(task.id));
 
 
 
@@ -646,9 +656,7 @@ export function TodoList() {
                       {(
                         drawingSections.some((section) =>
                           taskSections[task.id] === section.id ||
-                          !Object.entries(taskSections).some(([assignedTaskId, assignedSectionId]) =>
-                            assignedTaskId !== task.id && assignedSectionId === section.id
-                          )
+                          !tasks.some((assignedTask) => assignedTask.id !== task.id && taskSections[assignedTask.id] === section.id)
                         )
                       ) ? (
                         <select
@@ -661,9 +669,7 @@ export function TodoList() {
                           {drawingSections
                             .filter((section) =>
                               taskSections[task.id] === section.id ||
-                              !Object.entries(taskSections).some(([assignedTaskId, assignedSectionId]) =>
-                                assignedTaskId !== task.id && assignedSectionId === section.id
-                              )
+                              !tasks.some((assignedTask) => assignedTask.id !== task.id && taskSections[assignedTask.id] === section.id)
                             )
                             .map((section) => <option key={section.id} value={section.id}>{section.label}</option>)}
                         </select>

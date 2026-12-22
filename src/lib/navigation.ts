@@ -28,7 +28,7 @@ export const navItems: NavItem[] = [
   { label: "Goals", href: "/goals", icon: Target },
   { label: "Notes", href: "/notes", icon: StickyNote },
   { label: "Pomodoro", href: "/pomodoro", icon: Timer },
-  { label: "Weekly", href: "/weekly", icon: TrendingUp },
+  { label: "Statistics", href: "/weekly", icon: TrendingUp },
   { label: "My Account", href: "/account", icon: UserRound },
 ];
 

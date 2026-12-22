@@ -11,7 +11,7 @@ import {
   STORAGE_KEYS,
   todayKey,
 } from "@/lib/app-data";
-import { useLocalStorage } from "@/hooks/use-local-storage";
+import { useDailyTasks, useLocalStorage } from "@/hooks/use-local-storage";
 import { getWeatherSummary } from "@/lib/weather";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,7 +22,7 @@ export function AiBriefing() {
   // Cached briefing + the user's name + their data.
   const briefing = useLocalStorage<Briefing>(STORAGE_KEYS.briefing, null);
   const name = useLocalStorage<string>(STORAGE_KEYS.userName, "Alvincia");
-  const tasks = useLocalStorage<Task[]>(STORAGE_KEYS.tasks, []);
+  const tasks = useDailyTasks();
   const goals = useLocalStorage<Goal[]>(STORAGE_KEYS.goals, []);
   const events = useLocalStorage<CalendarEvent[]>(STORAGE_KEYS.events, []);
 

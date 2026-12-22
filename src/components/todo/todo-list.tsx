@@ -14,7 +14,7 @@ import {
   newId,
   todayKey,
 } from "@/lib/app-data";
-import { useLocalStorage } from "@/hooks/use-local-storage";
+import { useDailyTasks, useLocalStorage } from "@/hooks/use-local-storage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -622,10 +622,7 @@ export function TodoList() {
 
 function DailyTodoList({ today }: { today: string }) {
   // The saved list of tasks (persists in localStorage).
-  const { value: tasks, setValue: setTasks, loaded: tasksLoaded } = useLocalStorage<Task[]>(
-    STORAGE_KEYS.tasks,
-    [],
-  );
+  const { value: tasks, setValue: setTasks, loaded: tasksLoaded } = useDailyTasks(today);
   const { value: dailyArchives, setValue: setDailyArchives, loaded: archivesLoaded } = useLocalStorage<IllustrationArchive[]>(
     STORAGE_KEYS.dailyArchives,
     [],
@@ -646,16 +643,13 @@ function DailyTodoList({ today }: { today: string }) {
   // State for editing an existing task (which one, and the edited text).
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState("");
-  const [taskSections, setTaskSections] = useState<Record<string, string>>({});
-  const [sectionsReady, setSectionsReady] = useState(false);
-  const sectionStorageKey = `daily-planner-task-sections-${today}`;
-  const [dayFinished, setDayFinished] = useState(false);
-  const [dayFinishReady, setDayFinishReady] = useState(false);
+  const { value: taskSections, setValue: setTaskSections, loaded: sectionsReady } = useLocalStorage<Record<string, string>>(`daily-planner-task-sections-${today}`, {});
+  const { value: dayFinished, setValue: setDayFinished, loaded: dayFinishReady } = useLocalStorage<boolean>(`daily-planner-day-finished-${today}`, false);
   const [showFinishReview, setShowFinishReview] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
-  const [finishOutcome, setFinishOutcome] = useState<"complete" | "incomplete" | null>(null);
-  const dayFinishStorageKey = `daily-planner-day-finished-${today}`;
-  const savedDrawingId = dailyArchives.find((archive) => archive.date === today)?.drawingId;
+  const savedArchive = dailyArchives.find((archive) => archive.date === today);
+  const finishOutcome = savedArchive?.status ?? null;
+  const savedDrawingId = savedArchive?.drawingId;
   // Finished days keep the archived illustration; an open day uses the user's
   // explicit selection. Legacy finalized days predate the picker.
   const drawingId: DrawingId = dayFinished
@@ -691,25 +685,6 @@ function DailyTodoList({ today }: { today: string }) {
     scrollToPlannerTop();
   }
 
-  useEffect(() => {
-    try {
-      setDayFinished(window.localStorage.getItem(dayFinishStorageKey) === "true");
-    } catch {}
-    setDayFinishReady(true);
-  }, [dayFinishStorageKey]);
-
-  useEffect(() => {
-    if (!dayFinishReady) return;
-    try {
-      window.localStorage.setItem(dayFinishStorageKey, String(dayFinished));
-    } catch {}
-  }, [dayFinishReady, dayFinishStorageKey, dayFinished]);
-
-  useEffect(() => {
-    const savedArchive = dailyArchives.find((archive) => archive.date === today);
-    if (savedArchive) setFinishOutcome(savedArchive.status);
-  }, [dailyArchives, today]);
-
   function finalizeDay(status: "complete" | "incomplete") {
     const archive: IllustrationArchive = {
       date: today,
@@ -721,16 +696,7 @@ function DailyTodoList({ today }: { today: string }) {
       status,
       finalizedAt: new Date().toISOString(),
     };
-    let archivesToSave = dailyArchives;
-    try {
-      const storedArchives = window.localStorage.getItem(STORAGE_KEYS.dailyArchives);
-      if (storedArchives) archivesToSave = JSON.parse(storedArchives) as IllustrationArchive[];
-    } catch {}
-    setDailyArchives([
-      ...archivesToSave.filter((item) => item.date !== today),
-      archive,
-    ]);
-    setFinishOutcome(status);
+    setDailyArchives((current) => [...current.filter((item) => item.date !== today), archive]);
     setShowFinishReview(false);
     setDayFinished(true);
     setEditingId(null);
@@ -750,7 +716,6 @@ function DailyTodoList({ today }: { today: string }) {
     setShowDrawingPicker(false);
     setDailyArchives((current) => current.filter((item) => item.date !== today));
     setDayFinished(false);
-    setFinishOutcome(null);
     setShowFinishReview(false);
     setShowCelebration(false);
     toast.success("Your day is open again.");
@@ -784,21 +749,6 @@ function DailyTodoList({ today }: { today: string }) {
   }
 
 
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(sectionStorageKey);
-      if (saved) setTaskSections(JSON.parse(saved) as Record<string, string>);
-    } catch {}
-    setSectionsReady(true);
-  }, [sectionStorageKey]);
-
-  useEffect(() => {
-    if (!sectionsReady) return;
-    try {
-      window.localStorage.setItem(sectionStorageKey, JSON.stringify(taskSections));
-    } catch {}
-  }, [sectionsReady, sectionStorageKey, taskSections]);
-
   function assignDrawingSection(taskId: string, sectionId: string) {
     if (dayFinished) return;
     setTaskSections((current) => {
@@ -813,27 +763,9 @@ function DailyTodoList({ today }: { today: string }) {
   const [penSize, setPenSize] = useState(3.5);
   const [highlighterSize, setHighlighterSize] = useState(18);
   const [eraserSize, setEraserSize] = useState(22);
-  const [strokes, setStrokes] = useState<AnnotationStroke[]>([]);
+  const { value: strokes, setValue: setStrokes } = useLocalStorage<AnnotationStroke[]>(`daily-planner-annotations-${today}`, []);
   const [redoStrokes, setRedoStrokes] = useState<AnnotationStroke[]>([]);
   const [activeStroke, setActiveStroke] = useState<AnnotationStroke | null>(null);
-  const [annotationsReady, setAnnotationsReady] = useState(false);
-  const annotationStorageKey = `daily-planner-annotations-${today}`;
-
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(annotationStorageKey);
-      if (saved) setStrokes(JSON.parse(saved) as AnnotationStroke[]);
-    } catch {}
-    setAnnotationsReady(true);
-  }, [annotationStorageKey]);
-
-  useEffect(() => {
-    if (!annotationsReady) return;
-    try {
-      window.localStorage.setItem(annotationStorageKey, JSON.stringify(strokes));
-    } catch {}
-  }, [annotationsReady, annotationStorageKey, strokes]);
-
   function annotationPoint(event: React.PointerEvent<SVGSVGElement>) {
     const rect = event.currentTarget.getBoundingClientRect();
     return {

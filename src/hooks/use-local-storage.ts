@@ -1,78 +1,50 @@
-// A custom hook that works like React's useState, but also saves the
-// value in the browser's localStorage so it survives page refreshes.
+// Local guest data and authenticated cloud data share the same interface.
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type SetStateAction } from "react";
+import { type Task, todayKey } from "@/lib/app-data";
+import { tasksForDate, usePlannerStore } from "@/lib/planner-store";
+import { toast } from "sonner";
+
+function parse<T>(raw: string | null, fallback: T): T {
+  try { return raw === null ? fallback : JSON.parse(raw) as T; }
+  catch { return fallback; }
+}
 
 export function useLocalStorage<T>(key: string, initialValue: T) {
-  // The value we show. Starts as `initialValue` so the server and the
-  // first client render match (this avoids "hydration" warnings).
-  const [value, setValue] = useState<T>(initialValue);
-
-  // `loaded` becomes true after we've read the saved value from the
-  // browser. Useful to avoid showing "empty" before data is read.
-  const [loaded, setLoaded] = useState(false);
-
-  // 1) On first load, read the saved value from localStorage.
-  useEffect(() => {
+  const store = usePlannerStore();
+  const fallback = useRef(initialValue);
+  const read = useCallback(() => store.get(key), [store, key]);
+  const raw = useSyncExternalStore(store.subscribe, read, () => null);
+  const value = useMemo(() => parse(raw, fallback.current), [raw, key]);
+  const setValue = useCallback((next: SetStateAction<T>) => {
+    const current = parse(store.get(key), fallback.current);
+    const resolved = typeof next === "function" ? (next as (value: T) => T)(current) : next;
     try {
-      const stored = window.localStorage.getItem(key);
-      if (stored !== null) {
-        setValue(JSON.parse(stored) as T);
-      }
-    } catch {
-      // Ignore read/parse errors and keep the initial value.
-    }
-    setLoaded(true);
-  }, [key]);
+      const encoded = JSON.stringify(resolved);
+      if (encoded !== undefined) store.set(key, encoded);
+    } catch { toast.error("Could not save your changes on this device."); }
+  }, [store, key]);
+  const reset = useCallback(() => setValue(fallback.current), [setValue]);
+  return { value, setValue, loaded: true, reset };
+}
 
-  // 2) Whenever the value changes (after loading), save it.
+export function useDailyTasks(date?: string) {
+  const [day, setDay] = useState(todayKey);
   useEffect(() => {
-    if (!loaded) return; // don't overwrite storage before we've read it
-    try {
-      window.localStorage.setItem(key, JSON.stringify(value));
-      // Tell other components on this page that this key changed,
-      // so they can refresh too.
-      window.dispatchEvent(new CustomEvent("dp-storage", { detail: key }));
-    } catch {
-      // Ignore write errors (e.g. storage full or disabled).
-    }
-  }, [key, value, loaded]);
+    if (date) return;
+    const update = () => setDay(todayKey());
+    const timer = window.setInterval(update, 30000);
+    window.addEventListener("focus", update);
+    return () => { window.clearInterval(timer); window.removeEventListener("focus", update); };
+  }, [date]);
+  return useLocalStorage<Task[]>(tasksForDate(date ?? day), []);
+}
 
-  // 3) Keep in sync when the same key changes elsewhere:
-  //    - "storage" event: another browser tab changed it
-  //    - "dp-storage" event: another component on this page changed it
-  useEffect(() => {
-    function reread() {
-      try {
-        const stored = window.localStorage.getItem(key);
-        const next = stored !== null ? (JSON.parse(stored) as T) : initialValue;
-        // Only update if it actually changed, to avoid update loops.
-        setValue((prev) =>
-          JSON.stringify(prev) === JSON.stringify(next) ? prev : next,
-        );
-      } catch {
-        // Ignore.
-      }
-    }
-    function onStorage(e: StorageEvent) {
-      if (e.key === key) reread();
-    }
-    function onCustom(e: Event) {
-      if ((e as CustomEvent).detail === key) reread();
-    }
-    window.addEventListener("storage", onStorage);
-    window.addEventListener("dp-storage", onCustom);
-    return () => {
-      window.removeEventListener("storage", onStorage);
-      window.removeEventListener("dp-storage", onCustom);
-    };
-    // We intentionally depend only on `key`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-
-  // A convenience helper so callers can reset to the initial value.
-  const reset = useCallback(() => setValue(initialValue), [initialValue]);
-
-  return { value, setValue, loaded, reset };
+export function useTaskDays(days: string[]): Task[][] {
+  const store = usePlannerStore();
+  const key = days.join(",");
+  const read = useCallback(() => JSON.stringify(key.split(",").map((date) => store.get(tasksForDate(date)))), [store, key]);
+  const raw = useSyncExternalStore(store.subscribe, read, () => "[]");
+  return useMemo(() => (JSON.parse(raw) as (string | null)[]).map((value) => parse<Task[]>(value, [])), [raw]);
 }

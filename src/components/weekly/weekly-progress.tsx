@@ -19,7 +19,7 @@ import {
   lastNDays,
   toDateKey,
 } from "@/lib/app-data";
-import { useLocalStorage } from "@/hooks/use-local-storage";
+import { useLocalStorage, useTaskDays } from "@/hooks/use-local-storage";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 // Style for the tooltip popup so it matches light/dark theme.
@@ -32,7 +32,6 @@ const tooltipStyle = {
 };
 
 export function WeeklyProgress() {
-  const { value: tasks } = useLocalStorage<Task[]>(STORAGE_KEYS.tasks, []);
   const { value: focusSessions } = useLocalStorage<FocusSession[]>(
     STORAGE_KEYS.focus,
     [],
@@ -44,9 +43,10 @@ export function WeeklyProgress() {
 
   // The last 7 days as "YYYY-MM-DD" strings (oldest first).
   const days = lastNDays(7);
+  const taskDays = useTaskDays(days);
 
   // Build one data point per day for the charts.
-  const data = days.map((day) => {
+  const data = days.map((day, index) => {
     // Short weekday label, e.g. "Mon".
     const label = new Date(day + "T00:00:00").toLocaleDateString("default", {
       weekday: "short",
@@ -56,7 +56,7 @@ export function WeeklyProgress() {
     const archivedDay = dailyArchives.find((archive) => archive.date === day);
     const completed = archivedDay
       ? archivedDay.completedCount
-      : tasks.filter(
+      : (taskDays[index] ?? []).filter(
           (t) => t.completedAt && toDateKey(new Date(t.completedAt)) === day,
         ).length;
 

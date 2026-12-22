@@ -11,7 +11,7 @@ import {
   type Task, type Goal, type FocusSession, type CalendarEvent,
   STORAGE_KEYS, todayKey,
 } from "@/lib/app-data";
-import { useLocalStorage } from "@/hooks/use-local-storage";
+import { useDailyTasks, useLocalStorage } from "@/hooks/use-local-storage";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -183,7 +183,7 @@ function Panel({
 }
 
 export function Dashboard() {
-  const { value: tasks } = useLocalStorage<Task[]>(STORAGE_KEYS.tasks, []);
+  const { value: tasks } = useDailyTasks();
   const { value: goals } = useLocalStorage<Goal[]>(STORAGE_KEYS.goals, []);
   const { value: focusSessions } = useLocalStorage<FocusSession[]>(STORAGE_KEYS.focus, []);
   const { value: events } = useLocalStorage<CalendarEvent[]>(STORAGE_KEYS.events, []);

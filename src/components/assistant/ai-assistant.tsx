@@ -17,7 +17,7 @@ import {
   newId,
   todayKey,
 } from "@/lib/app-data";
-import { useLocalStorage } from "@/hooks/use-local-storage";
+import { useDailyTasks, useLocalStorage } from "@/hooks/use-local-storage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -81,7 +81,7 @@ export function AiAssistant() {
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
 
   // Live copies of the user's data (read + write, synced to localStorage).
-  const tasks = useLocalStorage<Task[]>(STORAGE_KEYS.tasks, []);
+  const tasks = useDailyTasks();
   const goals = useLocalStorage<Goal[]>(STORAGE_KEYS.goals, []);
   const events = useLocalStorage<CalendarEvent[]>(STORAGE_KEYS.events, []);
 

@@ -3,6 +3,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Pencil, Trash2, Check, X, Plus, Palette, Highlighter, Eraser, MousePointer2, Undo2, Redo2 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -78,6 +79,7 @@ export function TodoList() {
   const [dayFinished, setDayFinished] = useState(false);
   const [dayFinishReady, setDayFinishReady] = useState(false);
   const [showFinishReview, setShowFinishReview] = useState(false);
+  const [showCelebration, setShowCelebration] = useState(false);
   const [finishOutcome, setFinishOutcome] = useState<"complete" | "incomplete" | null>(null);
   const today = todayKey();
   const dayFinishStorageKey = `daily-planner-day-finished-${today}`;
@@ -123,12 +125,38 @@ export function TodoList() {
     setFinishOutcome(status);
     setShowFinishReview(false);
     setDayFinished(true);
+    setEditingId(null);
+    setActiveStroke(null);
+    setShowCelebration(true);
     if (status === "complete") {
       toast.success("Your day is complete! Beautiful work!");
     } else {
       toast("Your day has been saved. Tomorrow is a fresh start.");
     }
   }
+
+  function reopenDay() {
+    setDailyArchives((current) => current.filter((item) => item.date !== today));
+    setDayFinished(false);
+    setFinishOutcome(null);
+    setShowFinishReview(false);
+    setShowCelebration(false);
+    toast.success("Your day is open again.");
+  }
+
+  useEffect(() => {
+    if (!showCelebration) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setShowCelebration(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [showCelebration]);
 
   function finishDay() {
     if (dayFinished) return;
@@ -330,6 +358,52 @@ export function TodoList() {
     return b.createdAt.localeCompare(a.createdAt);
   });
 
+  const portrait = (
+    <svg viewBox="0 0 320 370" role="img" aria-label="Minimal geometric portrait of an old man, with sections colored as tasks are completed" className="mx-auto h-auto w-full max-w-[330px]">
+            <g stroke="#493D34" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round">
+              <path d="M75 91 L91 39 L130 17 L205 17 L237 48 L251 91 Z" fill={(dayFinished && (finishOutcome === "complete" || (finishOutcome === null && allTasksCompleted))) || tasks.some((task) => taskSections[task.id] === "hat" && task.completed) ? "#EFA4A4" : "#FFFCF6"} />
+              <path d="M48 99 L77 83 L248 83 L276 101 L267 120 L54 120 Z" fill={(dayFinished && (finishOutcome === "complete" || (finishOutcome === null && allTasksCompleted))) || tasks.some((task) => taskSections[task.id] === "brim" && task.completed) ? "#F5C99C" : "#FFFCF6"} />
+              <path d="M82 112 L238 112 L229 202 L207 232 L160 250 L113 232 L91 202 Z" fill={(dayFinished && (finishOutcome === "complete" || (finishOutcome === null && allTasksCompleted))) || tasks.some((task) => taskSections[task.id] === "face" && task.completed) ? "#F6E5A0" : "#FFFCF6"} />
+              {/* Ears are part of the face section and color in with it. */}
+              <path d="M82 145 L62 133 L57 166 L88 185 Z" fill={(dayFinished && (finishOutcome === "complete" || (finishOutcome === null && allTasksCompleted))) || tasks.some((task) => taskSections[task.id] === "face" && task.completed) ? "#F6E5A0" : "#FFFCF6"}/>
+              <path d="M238 145 L258 133 L263 166 L232 185 Z" fill={(dayFinished && (finishOutcome === "complete" || (finishOutcome === null && allTasksCompleted))) || tasks.some((task) => taskSections[task.id] === "face" && task.completed) ? "#F6E5A0" : "#FFFCF6"}/>
+              <path d="M91 145 L145 145 L149 178 L139 190 L96 190 L87 177 Z" fill={(dayFinished && (finishOutcome === "complete" || (finishOutcome === null && allTasksCompleted))) || tasks.some((task) => taskSections[task.id] === "left-lens" && task.completed) ? "#B8D2ED" : "#FFFCF6"} />
+              <path d="M175 145 L229 145 L233 177 L224 190 L181 190 L171 178 Z" fill={(dayFinished && (finishOutcome === "complete" || (finishOutcome === null && allTasksCompleted))) || tasks.some((task) => taskSections[task.id] === "right-lens" && task.completed) ? "#D7C2EB" : "#FFFCF6"} />
+              <path d="M149 163 L171 163 M160 163 L153 194 L166 194" fill="none"/>
+              <path d="M91 197 L111 216 L130 224 L160 239 L190 224 L209 216 L229 197 L224 253 L195 282 L160 300 L125 282 L96 253 Z" fill={(dayFinished && (finishOutcome === "complete" || (finishOutcome === null && allTasksCompleted))) || tasks.some((task) => taskSections[task.id] === "beard" && task.completed) ? "#BBD9BD" : "#FFFCF6"} />
+              <path d="M96 276 L124 292 L160 315 L196 292 L224 276 L258 326 L62 326 Z" fill={(dayFinished && (finishOutcome === "complete" || (finishOutcome === null && allTasksCompleted))) || tasks.some((task) => taskSections[task.id] === "shirt" && task.completed) ? "#F5C99C" : "#FFFCF6"} />
+              <path d="M124 292 L145 326 L160 315 L175 326 L196 292" fill="none"/>
+              <path d={dayFinished && finishOutcome === "incomplete" ? "M143 217 Q160 204 177 217" : "M143 210 Q160 220 177 210"} fill="none"/>
+            </g>
+            {dayFinished && finishOutcome === "incomplete" && <path className="motion-safe:animate-pulse" d="M218 190 Q207 205 218 211 Q229 205 218 190" fill="#8DBBE1" />}
+            <g fill="#493D34"><circle cx="115" cy="166" r="3.5"/><circle cx="205" cy="166" r="3.5"/></g>
+            {bonusCompletedCount >= 1 && (
+              <g stroke="#493D34" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                {/* Bonus reward 1: a small walking cane appears beside the character. */}
+                <path d="M47 330 L47 258 C47 243 57 234 70 234 C82 234 89 242 89 253 C89 264 82 270 73 270 C66 270 61 265 61 258" fill="none" stroke="#B88A68" strokeWidth="8" />
+                <path d="M47 330 L47 338" fill="none" stroke="#9D7054" strokeWidth="8" />
+                <path d="M43 338 L51 338" fill="none" stroke="#765D49" strokeWidth="3" strokeLinecap="round" />
+              </g>
+            )}
+            {bonusCompletedCount >= 2 && (
+              <g stroke="#493D34" strokeWidth="2.5" strokeLinejoin="round">
+                {/* Bonus reward 2: a pastel satchel appears at the character's side. */}
+                <path d="M264 286 L304 286 L310 335 L259 335 Z" fill="#B8D2ED" />
+                <path d="M273 286 Q273 265 286 265 Q299 265 299 286" fill="none" />
+                <path d="M259 300 L310 300" fill="none" />
+                <path d="M279 311 L291 311" stroke="#765D49" strokeWidth="4" strokeLinecap="round" />
+              </g>
+            )}
+            {bonusCompletedCount >= 3 && (
+              <g stroke="#493D34" strokeWidth="2" strokeLinejoin="round">
+                {/* Bonus reward 3: a tiny flower decorates the hat. */}
+                <path d="M229 38 Q214 27 219 17 Q231 12 235 28 Q243 14 253 21 Q255 34 239 37 Q254 42 247 53 Q235 56 232 42 Q222 55 212 48 Q210 37 229 38 Z" fill="#EFA4A4" />
+                <circle cx="233" cy="36" r="5" fill="#F6E5A0" />
+              </g>
+            )}
+          </svg>
+  );
+
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       {/* Daily illustration is displayed beside the task list below. */}
@@ -434,49 +508,9 @@ export function TodoList() {
           <p className="text-sm text-[#8B7868]">Complete tasks to color the portrait.</p>
         </CardHeader>
         <CardContent className="px-4 pb-5">
-          <svg viewBox="0 0 320 370" role="img" aria-label="Minimal geometric portrait of an old man, with sections colored as tasks are completed" className="mx-auto h-auto w-full max-w-[330px]">
-            <g stroke="#493D34" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round">
-              <path d="M75 91 L91 39 L130 17 L205 17 L237 48 L251 91 Z" fill={dayFinished || tasks.some((task) => taskSections[task.id] === "hat" && task.completed) ? "#EFA4A4" : "#FFFCF6"} />
-              <path d="M48 99 L77 83 L248 83 L276 101 L267 120 L54 120 Z" fill={dayFinished || tasks.some((task) => taskSections[task.id] === "brim" && task.completed) ? "#F5C99C" : "#FFFCF6"} />
-              <path d="M82 112 L238 112 L229 202 L207 232 L160 250 L113 232 L91 202 Z" fill={dayFinished || tasks.some((task) => taskSections[task.id] === "face" && task.completed) ? "#F6E5A0" : "#FFFCF6"} />
-              {/* Ears are part of the face section and color in with it. */}
-              <path d="M82 145 L62 133 L57 166 L88 185 Z" fill={dayFinished || tasks.some((task) => taskSections[task.id] === "face" && task.completed) ? "#F6E5A0" : "#FFFCF6"}/>
-              <path d="M238 145 L258 133 L263 166 L232 185 Z" fill={dayFinished || tasks.some((task) => taskSections[task.id] === "face" && task.completed) ? "#F6E5A0" : "#FFFCF6"}/>
-              <path d="M91 145 L145 145 L149 178 L139 190 L96 190 L87 177 Z" fill={dayFinished || tasks.some((task) => taskSections[task.id] === "left-lens" && task.completed) ? "#B8D2ED" : "#FFFCF6"} />
-              <path d="M175 145 L229 145 L233 177 L224 190 L181 190 L171 178 Z" fill={dayFinished || tasks.some((task) => taskSections[task.id] === "right-lens" && task.completed) ? "#D7C2EB" : "#FFFCF6"} />
-              <path d="M149 163 L171 163 M160 163 L153 194 L166 194 M143 210 Q160 220 177 210" fill="none"/>
-              <path d="M91 197 L111 216 L130 224 L160 239 L190 224 L209 216 L229 197 L224 253 L195 282 L160 300 L125 282 L96 253 Z" fill={dayFinished || tasks.some((task) => taskSections[task.id] === "beard" && task.completed) ? "#BBD9BD" : "#FFFCF6"} />
-              <path d="M96 276 L124 292 L160 315 L196 292 L224 276 L258 326 L62 326 Z" fill={dayFinished || tasks.some((task) => taskSections[task.id] === "shirt" && task.completed) ? "#F5C99C" : "#FFFCF6"} />
-              <path d="M124 292 L145 326 L160 315 L175 326 L196 292" fill="none"/>
-            </g>
-            <g fill="#493D34"><circle cx="115" cy="166" r="3.5"/><circle cx="205" cy="166" r="3.5"/></g>
-            {bonusCompletedCount >= 1 && (
-              <g stroke="#493D34" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                {/* Bonus reward 1: a small walking cane appears beside the character. */}
-                <path d="M47 330 L47 258 C47 243 57 234 70 234 C82 234 89 242 89 253 C89 264 82 270 73 270 C66 270 61 265 61 258" fill="none" stroke="#B88A68" strokeWidth="8" />
-                <path d="M47 330 L47 338" fill="none" stroke="#9D7054" strokeWidth="8" />
-                <path d="M43 338 L51 338" fill="none" stroke="#765D49" strokeWidth="3" strokeLinecap="round" />
-              </g>
-            )}
-            {bonusCompletedCount >= 2 && (
-              <g stroke="#493D34" strokeWidth="2.5" strokeLinejoin="round">
-                {/* Bonus reward 2: a pastel satchel appears at the character's side. */}
-                <path d="M264 286 L304 286 L310 335 L259 335 Z" fill="#B8D2ED" />
-                <path d="M273 286 Q273 265 286 265 Q299 265 299 286" fill="none" />
-                <path d="M259 300 L310 300" fill="none" />
-                <path d="M279 311 L291 311" stroke="#765D49" strokeWidth="4" strokeLinecap="round" />
-              </g>
-            )}
-            {bonusCompletedCount >= 3 && (
-              <g stroke="#493D34" strokeWidth="2" strokeLinejoin="round">
-                {/* Bonus reward 3: a tiny flower decorates the hat. */}
-                <path d="M229 38 Q214 27 219 17 Q231 12 235 28 Q243 14 253 21 Q255 34 239 37 Q254 42 247 53 Q235 56 232 42 Q222 55 212 48 Q210 37 229 38 Z" fill="#EFA4A4" />
-                <circle cx="233" cy="36" r="5" fill="#F6E5A0" />
-              </g>
-            )}
-          </svg>
+          {portrait}
           <div className="mt-3 rounded-xl bg-[#F7EFE5] px-3 py-2 text-center">
-            <p className="text-sm font-medium text-[#765D49]">{dayFinished ? "7" : coloredSectionsCount} of 7 sections colored</p>
+            <p className="text-sm font-medium text-[#765D49]">{dayFinished && (finishOutcome === "complete" || (finishOutcome === null && allTasksCompleted)) ? "7" : coloredSectionsCount} of 7 sections colored</p>
             <p className="mt-0.5 text-xs text-[#9A8572]">Your completed tasks bring the portrait to life.</p>
             <div className="mt-3 flex flex-col items-center gap-2">
               {dayFinished ? (
@@ -488,6 +522,7 @@ export function TodoList() {
                     {finishOutcome === "complete" ? "Wonderful! You completed your day!" : "Day finalized — not every task was completed."}
                   </p>
                   <p className="mt-1 text-xs text-[#8B7868]">Your day has been saved to your progress history. This list is now read-only.</p>
+                  <Button type="button" variant="outline" className="mt-3 rounded-full" onClick={reopenDay}>Reopen day</Button>
                 </div>
               ) : showFinishReview ? (
                 <div className="w-full rounded-2xl border border-[#E6C6B9] bg-[#FFF5F0] p-3 text-left">
@@ -531,7 +566,7 @@ export function TodoList() {
           <div className="mt-3 flex flex-wrap justify-center gap-2">
             {drawingSections.map((section) => (
               <span key={section.id} className="inline-flex items-center gap-1.5 rounded-full border border-[#E9D9C8] bg-white/70 px-2 py-1 text-[10px] text-[#765D49]">
-                <span className="h-2 w-2 rounded-full" style={{backgroundColor: dayFinished || tasks.some((task) => taskSections[task.id] === section.id && task.completed) ? section.color : "#E8DED2"}} />
+                <span className="h-2 w-2 rounded-full" style={{backgroundColor: (dayFinished && (finishOutcome === "complete" || (finishOutcome === null && allTasksCompleted))) || tasks.some((task) => taskSections[task.id] === section.id && task.completed) ? section.color : "#E8DED2"}} />
                 {section.label}
               </span>
             ))}
@@ -687,6 +722,31 @@ export function TodoList() {
         </fieldset>
       </Card>
       </div>
+      {showCelebration && typeof document !== "undefined" && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-[#493326]/25 p-4 backdrop-blur-md" role="dialog" aria-modal="true" aria-label="Day result">
+          <style>{`
+            @keyframes dp-arrive { from { opacity:0; transform:scale(.65) translateY(24px); } to { opacity:1; transform:scale(1) translateY(0); } }
+            @keyframes dp-confetti { 0% { opacity:0; transform:translate(0,0) rotate(0); } 12% {opacity:1;} 48% {opacity:1; transform:translate(var(--dx),var(--dy)) rotate(240deg);} 100% {opacity:0; transform:translate(var(--dx),45vh) rotate(650deg);} }
+            @media (prefers-reduced-motion: reduce) { .dp-arrive,.dp-confetti {animation:none !important;} .dp-confetti {display:none;} }
+          `}</style>
+          <div className="dp-arrive relative z-10 my-auto w-full max-w-md rounded-[2rem] border border-[#E9D9C8] bg-[#FFFCF6] p-6 text-center shadow-2xl" style={{animation:"dp-arrive .55s ease-out both"}}>
+            <Button autoFocus type="button" variant="ghost" size="icon" className="absolute right-3 top-3" aria-label="Close celebration" onClick={() => setShowCelebration(false)}><X className="h-5 w-5"/></Button>
+            <h2 className="text-2xl font-semibold text-[#493326]">{finishOutcome === "complete" ? "You did it!" : "Tomorrow is a fresh start"}</h2>
+            <div className="mx-auto max-w-[min(330px,45vh)]">{portrait}</div>
+            <p className="text-sm text-[#765D49]">{completedCount} of {tasks.length} tasks completed</p>
+            <p className="mt-1 text-sm text-[#8B7868]">{finishOutcome === "complete" ? "Your beautiful drawing is complete!" : "Your progress is saved, even if your drawing is unfinished."}</p>
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              <Button type="button" onClick={() => setShowCelebration(false)} className="rounded-full">Done</Button>
+              <Button type="button" variant="outline" onClick={reopenDay} className="rounded-full">Reopen day</Button>
+            </div>
+          </div>
+          {finishOutcome === "complete" && <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
+            {Array.from({length:64}, (_,i) => {
+              const angle = (i / 64) * Math.PI * 2;
+              return <span key={i} className="dp-confetti absolute left-1/2 top-1/2 rounded-sm" style={{width:6+i%7,height:5+i%9,backgroundColor:drawingSections[i%7].color,"--dx":`${Math.cos(angle)*(18+i%5*5)}vw`,"--dy":`${-12-Math.abs(Math.sin(angle))*34}vh`,animation:`dp-confetti ${2.2+i%5*.22}s ${i%9*.055}s ease-out both`} as React.CSSProperties}/>;
+            })}
+          </div>}
+        </div>, document.body)}
     </div>
   );
 }

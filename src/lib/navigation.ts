@@ -9,6 +9,7 @@ import {
   StickyNote,
   Timer,
   TrendingUp,
+  UserRound,
   type LucideIcon,
 } from "lucide-react";
 
@@ -28,4 +29,6 @@ export const navItems: NavItem[] = [
   { label: "Notes", href: "/notes", icon: StickyNote },
   { label: "Pomodoro", href: "/pomodoro", icon: Timer },
   { label: "Weekly", href: "/weekly", icon: TrendingUp },
+  { label: "My Account", href: "/account", icon: UserRound },
 ];
+

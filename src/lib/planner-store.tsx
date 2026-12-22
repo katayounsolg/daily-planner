@@ -9,6 +9,7 @@ type Listener = () => void;
 
 export interface PlannerStore {
   get: (key: string) => string | null;
+  keys: () => string[];
   set: (key: string, raw: string) => void;
   subscribe: (listener: Listener) => () => void;
   getStatus: () => SyncStatus;
@@ -60,6 +61,9 @@ export function prepareGuestStore() {
 
 export const guestStore: PlannerStore = {
   get: safeRead,
+  keys() {
+    try { return Object.keys(window.localStorage).filter(isPlannerKey); } catch { return []; }
+  },
   set(key, raw) {
     if (!isPlannerKey(key)) return;
     if (safeRead(key) === raw) return;
@@ -98,6 +102,7 @@ export class CloudPlannerStore implements PlannerStore {
   }
 
   get = (key: string) => this.values.get(key) ?? null;
+  keys = () => [...this.values.keys()];
   getStatus = () => this.status;
   subscribe = (listener: Listener) => {
     this.listeners.add(listener);
@@ -263,3 +268,4 @@ export function PlannerStoreProvider({ store, children }: { store: PlannerStore;
 }
 
 export function usePlannerStore() { return useContext(StoreContext); }
+

@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { useLocalStorage } from "@/hooks/use-local-storage";
 import { createContext, useContext, useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { createClient, type Session, type SupabaseClient, type User } from "@supabase/supabase-js";
 import { CalendarCheck, Cloud, LogOut, UserRound } from "lucide-react";
@@ -17,6 +19,8 @@ type AccountInfo = {
   cloud?: CloudPlannerStore;
 };
 const AccountContext = createContext<AccountInfo>({ user: null, configured: false, onExit: () => {} });
+
+export function useAccount() { return useContext(AccountContext); }
 
 function Loading({ label = "Loading your planner…" }: { label?: string }) {
   return <div role="status" className="flex min-h-[65vh] items-center justify-center text-sm text-muted-foreground">{label}</div>;
@@ -254,12 +258,15 @@ export function AccountBar() {
   const { user, configured, onExit, cloud } = useContext(AccountContext);
   const store = usePlannerStore();
   const status = useSyncExternalStore(store.subscribe, store.getStatus, () => store.getStatus());
-  const name = user ? String(user.user_metadata?.display_name || user.email || "My account") : "Guest";
+  const { value: displayName } = useLocalStorage<string>(STORAGE_KEYS.userName, "");
+  const name = user ? String(displayName || user.user_metadata?.display_name || user.email || "My account") : "Guest";
   return (
     <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-card px-4 py-2.5 text-sm">
       <div className="flex min-w-0 items-center gap-2">
-        <UserRound className="h-4 w-4 shrink-0 text-muted-foreground"/>
-        <span className="max-w-[180px] truncate font-medium" title={name}>{name}</span>
+        <Link href="/account" className="flex min-w-0 items-center gap-2 rounded-md hover:text-primary focus-visible:outline focus-visible:outline-2" aria-label="Open my account">
+          <UserRound className="h-4 w-4 shrink-0 text-muted-foreground"/>
+          <span className="max-w-[180px] truncate font-medium" title={name}>{name}</span>
+        </Link>
         {user ? <span className="flex items-center gap-1 text-xs text-muted-foreground"><Cloud className="h-3.5 w-3.5"/>{status === "saved" ? "Cloud saved" : status === "saving" ? "Saving…" : status === "conflict" ? "Sync conflict" : "Not synced"}</span> : <span className="text-xs text-muted-foreground">{configured ? "Saved on this browser" : "Cloud not configured"}</span>}
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -273,3 +280,4 @@ export function AccountBar() {
     </div>
   );
 }
+

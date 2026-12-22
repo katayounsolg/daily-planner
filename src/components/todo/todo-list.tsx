@@ -405,12 +405,12 @@ export function TodoList() {
   );
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       {/* Daily illustration is displayed beside the task list below. */}
 
       {/* ---------- Add-task card ---------- */}
       <fieldset disabled={dayFinished} className="contents">
-      <Card className="mx-auto w-full max-w-2xl">
+      <Card className="w-full">
         <CardHeader>
           <CardTitle>Add a task</CardTitle>
         </CardHeader>
@@ -447,7 +447,7 @@ export function TodoList() {
 
       {/* ---------- Personal annotation tools ---------- */}
       <fieldset disabled={dayFinished} className="contents">
-      <Card className="mx-auto w-full max-w-2xl rounded-2xl border-[#E9D9C8] bg-[#FFFCF6] shadow-[0_3px_12px_rgba(115,82,55,0.04)]">
+      <Card className="w-full rounded-2xl border-[#E9D9C8] bg-[#FFFCF6] shadow-[0_3px_12px_rgba(115,82,55,0.04)]">
         <CardContent className="flex flex-wrap items-center gap-2 p-3">
           <span className="mr-1 text-sm font-medium text-[#765D49]">Customize your list</span>
           <Button type="button" size="icon" variant={drawingTool === "select" ? "secondary" : "ghost"} onClick={() => setDrawingTool("select")} aria-label="Select" title="Select"><MousePointer2 className="h-4 w-4" /></Button>
@@ -501,7 +501,7 @@ export function TodoList() {
       </fieldset>
 
       {/* ---------- Daily drawing + task list ---------- */}
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(260px,0.78fr)_minmax(0,1.22fr)]">
+      <div className="grid w-full grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(260px,0.78fr)_minmax(0,1.22fr)]">
       <Card className="overflow-hidden rounded-[1.75rem] border-[#E9D9C8] bg-[#FFFCF6] shadow-[0_5px_18px_rgba(115,82,55,0.06)]">
         <CardHeader className="pb-2">
           <CardTitle className="text-xl text-[#493326]">Today&apos;s drawing</CardTitle>

@@ -608,11 +608,11 @@ function DailyTodoList({ today }: { today: string }) {
               </p>
             )}
           </div>
-          <div className="mt-2 flex flex-wrap justify-center gap-1 sm:mt-3 sm:gap-2">
+          <div className="mt-2 grid grid-cols-1 overflow-hidden rounded-xl border border-[#E9D9C8] bg-white/40 sm:mt-3 sm:flex sm:flex-wrap sm:justify-center sm:gap-2 sm:overflow-visible sm:rounded-none sm:border-0 sm:bg-transparent">
             {drawingSections.map((section) => (
-              <span key={section.id} className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full border border-[#E9D9C8] bg-white/70 px-1.5 py-0.5 text-[10px] leading-tight text-[#765D49] sm:gap-1.5 sm:px-2 sm:py-1">
+              <span key={section.id} className="inline-flex min-h-6 min-w-0 max-w-full items-center gap-1.5 border-b border-[#E9D9C8]/70 px-2 py-1 text-[10px] leading-tight text-[#765D49] last:border-b-0 sm:min-h-0 sm:rounded-full sm:border sm:border-[#E9D9C8] sm:bg-white/70 sm:last:border-b">
                 <span className="h-2 w-2 shrink-0 rounded-full" style={{backgroundColor: (dayFinished && (finishOutcome === "complete" || (finishOutcome === null && allTasksCompleted))) || tasks.some((task) => taskSections[task.id] === section.id && task.completed) ? section.color : "#E8DED2"}} />
-                {section.label}
+                <span className="min-w-0 [overflow-wrap:anywhere]">{section.label}</span>
               </span>
             ))}
           </div>

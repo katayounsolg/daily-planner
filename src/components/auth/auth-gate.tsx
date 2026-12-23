@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
-import { createClient, type Session, type SupabaseClient, type User } from "@supabase/supabase-js";
+import { createClient, isAuthError, isAuthRetryableFetchError, type Session, type SupabaseClient, type User } from "@supabase/supabase-js";
 import { ArrowRight, CalendarCheck, Cloud, Eye, EyeOff, LogOut, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -122,7 +122,17 @@ function AuthScreen({ client, onGuest, recovery, onRecovered }: {
       } else if (code === "email_not_confirmed") {
         setError("Please confirm your email before signing in.");
       } else if (mode === "login" && !recovery) {
-        setError("Could not sign in. Check your email and password, or try again.");
+        if (isAuthRetryableFetchError(problem) || problem instanceof TypeError || code === "request_timeout" || code === "unexpected_failure") {
+          setError("The sign-in service could not be reached. Check your internet connection and try again. (Connection error)");
+        } else if (code === "invalid_credentials" || code === "user_not_found") {
+          setError("The email or password is incorrect. Check your details and try again. (Invalid credentials)");
+        } else if (code === "over_request_rate_limit" || (isAuthError(problem) && problem.status === 429)) {
+          setError("Too many sign-in attempts. Wait a few minutes and try again. (Rate limit)");
+        } else if (isAuthError(problem) && (problem.status === 401 || problem.status === 403)) {
+          setError("The sign-in service rejected the request. Please contact the planner administrator. (Access error)");
+        } else {
+          setError("Could not sign in. Please try again or contact the planner administrator. (Sign-in error)");
+        }
       } else {
         setError(problem instanceof Error ? problem.message : "Something went wrong. Please try again.");
       }
